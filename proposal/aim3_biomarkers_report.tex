@@ -15,6 +15,28 @@
 \begin{document}
 \maketitle
 
+\section{Author contribution}
+I (William Wang) own Aim~3 in the group project: lesion count and volume
+agreement against the MSSEG-2016 consensus, including the punctate (ESD
+$<3\,\mathrm{mm}$) split. Concretely I:
+\begin{itemize}
+  \item Obtained MSSEG-2016 Training and Testing from Shanoir, unpacked the
+        releases, and converted them to nnU-Net \texttt{Dataset502}/
+        \texttt{Dataset503} layout (local only; not in git).
+  \item Implemented the shared clinical metric stack
+        (\texttt{agreement}, \texttt{biomarkers}, \texttt{geometry}) and the
+        batch scorer \texttt{scripts/score\_biomarkers.py}.
+  \item Built expert--Consensus and frozen-prediction pair lists; ran E6 on
+        train ($n=105$) and test ($n=266$, including the GE hold-out), plus
+        the frozen E1 fold-0 validation masks from the william bring-up
+        ($n=3$).
+  \item Produced the tables, Bland--Altman figures, \texttt{RESULTS.md}, and
+        this report. I also ran the E1 nnU-Net 2D bring-up on william that
+        supplies those frozen masks.
+\end{itemize}
+Group members own the other aims (e.g.\ MedSAM / full MSSEG training); those
+remain listed under ``Still open'' where they feed Aim~3.
+
 \section{Goal}
 The group write-up left lesion count and volume agreement as future work.
 Aim~3 asks whether automatic (or human) masks reproduce the laboratory
