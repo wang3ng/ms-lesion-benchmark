@@ -18,6 +18,10 @@ env/
 Thumbs.db
 *.swp
 
+# Auth scratch for Shanoir downloads
+data/raw/**/.token
+**/.token
+
 # MRI and derived imaging. Never commit subject data.
 data/raw/
 data/interim/
@@ -46,6 +50,23 @@ wandb/
 results/**
 !results/.gitkeep
 !results/README.md
+experiments/**/out/
+experiments/**/out_*/
+experiments/**/_batches/
+experiments/**/_smoke/
+experiments/**/*.log
+experiments/**/score_*.log
+!experiments/**/RESULTS.md
+!experiments/**/README.md
+!experiments/**/tables/
+!experiments/**/figures/
+
+# LaTeX build junk (keep .tex / .pdf)
+proposal/*.aux
+proposal/*.log
+proposal/*.out
+proposal/*.toc
+proposal/*.synctex.gz
 
 # Notebook scratch
 .ipynb_checkpoints/

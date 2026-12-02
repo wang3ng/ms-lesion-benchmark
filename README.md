@@ -13,10 +13,14 @@ modes directly, then checks whether the masks still reproduce the manual
 quantitative readouts a lab would actually report: lesion count and lesion
 volume.
 
-No models have been trained yet. The scientific case is
-[`proposal/proposal.md`](proposal/proposal.md). The schedule and exit
-criteria are in [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md). The
-machine-readable protocol is [`configs/experiment.yaml`](configs/experiment.yaml).
+The scientific case is [`proposal/proposal.md`](proposal/proposal.md).
+The schedule and exit criteria are in
+[`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md). The machine-readable protocol is
+[`configs/experiment.yaml`](configs/experiment.yaml). Aim~3 (count/volume
+agreement) is reported in
+[`proposal/aim3_biomarkers_report.pdf`](proposal/aim3_biomarkers_report.pdf)
+([TeX](proposal/aim3_biomarkers_report.tex)) and
+[`experiments/E6-biomarkers/RESULTS.md`](experiments/E6-biomarkers/RESULTS.md).
 
 ## Questions
 
@@ -243,11 +247,19 @@ into this repo.
 
 ## Status
 
-Scaffold and proposal are in place. A bring-up train on william is documented
-in [`experiments/E1-nnunet-mslesseg-small/README.md`](experiments/E1-nnunet-mslesseg-small/README.md)
-(MSLesSeg, 12 cases, nnU-Net 2D, 20 epochs, mean val Dice 0.589). That number
-is not a project claim. Metric code and full open-data baselines are still
-ahead.
+- **E1 bring-up (william):** MSLesSeg, 12 cases, nnU-Net 2D, 20 epochs, mean
+  val Dice 0.589 —
+  [`experiments/E1-nnunet-mslesseg-small/`](experiments/E1-nnunet-mslesseg-small/).
+- **MSSEG-2016 on disk:** train (15) + test (38, incl.\ 8 GE) converted to
+  `Dataset502` / `Dataset503` (local; not in git).
+- **Aim 3 / E6 (done for the scoped analysis):** expert vs Consensus
+  count/volume/punctate agreement on train ($n=105$) and test ($n=266$,
+  incl.\ GE); frozen E1 fold-0 val masks scored ($n=3$). Volume ICC stays
+  high ($\approx0.95$–$0.97$); punctate-count ICC does not ($\approx0.29$–$0.44$).
+  See [`proposal/aim3_biomarkers_report.pdf`](proposal/aim3_biomarkers_report.pdf)
+  and [`experiments/E6-biomarkers/`](experiments/E6-biomarkers/).
+- **Still open:** E2a MedSAM preds; MSSEG-trained model preds on the GE
+  hold-out.
 
 ## References
 

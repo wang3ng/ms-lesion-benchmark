@@ -85,6 +85,26 @@ links on that page, recorded in the manifest.
 3. **MSSEG-2016** for the primary cross-scanner study. Register on Shanoir
    and request the MSSEG-2016 study:
    https://portal.fli-iam.irisa.fr/msseg-challenge/english-msseg-data/
+   After download, place zips under `data/raw/msseg/` and convert training with:
+
+   ```bash
+   python scripts/convert_msseg_nnunet.py \
+     --src data/raw/msseg/extracted/Training \
+     --out data/nnUNet_raw --dataset-id 502
+   ```
+
+   This writes `Dataset502_MSSEG2016Train` (15 cases, 5 channels, Consensus labels).
+
+   For the official test split (includes 8 GE Discovery cases):
+
+   ```bash
+   python scripts/extract_msseg_zip.py path/to/MSSEG-Testing.zip \
+     --marker .extracted_testing_ok
+   python scripts/convert_msseg_nnunet.py \
+     --src data/raw/msseg/extracted/Testing \
+     --out data/nnUNet_raw --dataset-id 503 --name MSSEG2016Test \
+     --split test --index-csv data/raw/msseg/msseg_test_index.csv
+   ```
    The public portal has at times released training only (15 cases). The
    test set (38 cases), including the GE scanner absent from training, is
    required for the primary claim.

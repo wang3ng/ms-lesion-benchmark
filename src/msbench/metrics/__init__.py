@@ -14,6 +14,10 @@ from .detection import (
     lesion_detection_by_size,
     lesion_volume_histogram,
 )
+from .agreement import bland_altman as bland_altman_arrays
+from .agreement import summarize_agreement
+from .biomarkers import case_biomarkers, lesion_volumes_mm3, total_volume_ml
+from .geometry import PUNCTATE_ESD_MM, equivalent_sphere_diameter_mm
 from .overlap import dice, lesion_count, lesion_volume_ml
 
 __all__ = [
@@ -22,8 +26,12 @@ __all__ = [
     "DEFAULT_GAMMA",
     "DEFAULT_MIN_LESION_MM3",
     "DetectionResult",
+    "PUNCTATE_ESD_MM",
     "bin_names",
+    "bland_altman_arrays",
+    "case_biomarkers",
     "dice",
+    "equivalent_sphere_diameter_mm",
     "evaluate_case",
     "label_lesions",
     "lesion_count",
@@ -31,6 +39,9 @@ __all__ = [
     "lesion_detection_by_size",
     "lesion_volume_histogram",
     "lesion_volume_ml",
+    "lesion_volumes_mm3",
+    "summarize_agreement",
+    "total_volume_ml",
 ]
 
 

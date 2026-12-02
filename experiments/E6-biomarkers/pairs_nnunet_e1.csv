@@ -1,0 +1,4 @@
+case_id,cohort,reference,prediction
+mslesseg_001,nnunet_e1|unknown|unknown,E:\projects\homeworks\CV\Project\data\predictions\nnunet_e1_mslesseg_labels\mslesseg_001.nii.gz,E:\projects\homeworks\CV\Project\data\predictions\nnunet_e1_mslesseg\mslesseg_001.nii.gz
+mslesseg_004,nnunet_e1|unknown|unknown,E:\projects\homeworks\CV\Project\data\predictions\nnunet_e1_mslesseg_labels\mslesseg_004.nii.gz,E:\projects\homeworks\CV\Project\data\predictions\nnunet_e1_mslesseg\mslesseg_004.nii.gz
+mslesseg_009,nnunet_e1|unknown|unknown,E:\projects\homeworks\CV\Project\data\predictions\nnunet_e1_mslesseg_labels\mslesseg_009.nii.gz,E:\projects\homeworks\CV\Project\data\predictions\nnunet_e1_mslesseg\mslesseg_009.nii.gz
