@@ -16,11 +16,13 @@ volume.
 The scientific case is [`proposal/proposal.md`](proposal/proposal.md).
 The schedule and exit criteria are in
 [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md). The machine-readable protocol is
-[`configs/experiment.yaml`](configs/experiment.yaml). Aim~3 (count/volume
-agreement) is reported in
-[`proposal/aim3_biomarkers_report.pdf`](proposal/aim3_biomarkers_report.pdf)
-([TeX](proposal/aim3_biomarkers_report.tex)) and
-[`experiments/E6-biomarkers/RESULTS.md`](experiments/E6-biomarkers/RESULTS.md).
+[`configs/experiment.yaml`](configs/experiment.yaml). The group final report
+(LaTeX + PDF, with Aim~3 / E6 count–volume results and contribution table) is
+[`proposal/final_report.pdf`](proposal/final_report.pdf)
+([TeX](proposal/final_report.tex)). A short Aim~3-only note is
+[`proposal/aim3_biomarkers_report.pdf`](proposal/aim3_biomarkers_report.pdf);
+tables live in
+[`experiments/E6-biomarkers/`](experiments/E6-biomarkers/).
 
 ## Questions
 

@@ -67,6 +67,8 @@ proposal/*.log
 proposal/*.out
 proposal/*.toc
 proposal/*.synctex.gz
+proposal/_final_report_extract.txt
+proposal/_gen_final_report.py
 
 # Notebook scratch
 .ipynb_checkpoints/
