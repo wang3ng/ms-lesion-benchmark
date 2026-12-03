@@ -28,44 +28,57 @@ $<3\,\mathrm{mm}$) split. Concretely I:
         batch scorer \texttt{scripts/score\_biomarkers.py}.
   \item Built expert--Consensus and frozen-prediction pair lists; ran E6 on
         train ($n=105$) and test ($n=266$, including the GE hold-out), plus
-        the frozen E1 fold-0 validation masks from the william bring-up
-        ($n=3$).
+        the fold-0 validation masks of a 20-epoch 2D nnU-Net bring-up on
+        william ($n=3$; not the group's E1 model).
   \item Produced the tables, Bland--Altman figures, \texttt{RESULTS.md}, and
-        this report. I also ran the E1 nnU-Net 2D bring-up on william that
-        supplies those frozen masks.
+        this report. I also ran the 2D nnU-Net bring-up on william that
+        supplies those masks.
 \end{itemize}
-Group members own the other aims (e.g.\ MedSAM / full MSSEG training); those
-remain listed under ``Still open'' where they feed Aim~3.
+Group members own the other aims (the 3D five-fold nnU-Net E1 and the MedSAM
+conditions). Their frozen test predictions were scored for Aim~3 by Yi Cheng
+(Section~\ref{sec:frozen}).
 
 \section{Goal}
-The group write-up left lesion count and volume agreement as future work.
+The group write-up reported Bland--Altman bias for lesion count and volume.
 Aim~3 asks whether automatic (or human) masks reproduce the laboratory
 quantities that matter clinically---lesion count and total lesion volume---against
-the MSSEG-2016 LOP-STAPLE consensus, with Pearson/Spearman correlation,
-ICC(A,1), MAE, bias, and Bland--Altman limits of agreement, stratified by
-punctate lesions (equivalent-sphere diameter $<3\,\mathrm{mm}$).
+the MSSEG-2016 LOP-STAPLE consensus, adding Pearson/Spearman correlation,
+ICC(A,1), MAE, bias, and Bland--Altman limits of agreement, with a separate
+count of small lesions.
 
-This is an analysis-only aim: \textbf{no new training}. Frozen E1 validation
-masks and the seven MSSEG expert outlines are scored with one metric stack
-(\texttt{scripts/score\_biomarkers.py}).
+This is an analysis-only aim: \textbf{no new training}. The seven MSSEG expert
+outlines (and the 2D bring-up masks) are scored with
+\texttt{scripts/score\_biomarkers.py}; the frozen test predictions of every
+group model are scored from the per-scan test tables with
+\texttt{scripts/e6\_frozen\_agreement.py}. Both use the ICC code in
+\texttt{src/msbench/metrics/agreement.py}.
 
 \section{Data and methods}
 \begin{itemize}
   \item \textbf{MSSEG-2016} (Shanoir): 15 training and 38 testing exams with
         Consensus and seven manual segmentations. Test includes the eight
         GE Discovery hold-out cases.
-  \item \textbf{Punctate rule:} ESD $<3\,\mathrm{mm}$ ($\approx 14.1\,\mathrm{mm}^3$).
   \item \textbf{Human arm:} each expert mask vs Consensus (train $15\times7=105$;
-        test $38\times7=266$).
-  \item \textbf{Model arm (E1):} nnU-Net 2D bring-up on MSLesSeg
-        (\texttt{Dataset501}, 20 epochs, fold~0 validation), three cases only.
+        test $38\times7=266$). Lesions are 26-connected components; small
+        (punctate) lesions have an equivalent-sphere diameter (ESD)
+        $<3\,\mathrm{mm}$ ($\approx 14.1\,\mathrm{mm}^3$).
+  \item \textbf{Model arm:} the 5-fold test ensembles of E1 (nnU-Net), E2a,
+        E2b, E2c and E8 (MedSAM) on MSSEG in-distribution, GE and ISBI~2015.
+        Lesions follow the group report's rule (Anima port, 6-connected,
+        $>3\,\mathrm{mm}^3$), and small lesions are those $<20\,\mathrm{mm}^3$,
+        the bin fixed from the MSSEG training counts. The two arms' small-lesion
+        counts are therefore not directly comparable.
+  \item \textbf{Bring-up check:} a 20-epoch 2D nnU-Net on MSLesSeg
+        (\texttt{Dataset501}, fold~0 validation), three cases only. It is not
+        the group's E1.
 \end{itemize}
 
 \section{Headline result}
 Lesion \textbf{volume} agrees with Consensus; \textbf{punctate count} does not.
 The same masks can look fine on volume (and often on Dice) while laboratory
 counts---especially small lesions---disagree. That gap is exactly what Aim~3
-was meant to surface.
+was meant to surface. It is sharpest for MedSAM without lesion locations
+(E2c): volume ICC 0.815 in-distribution, small-lesion count ICC 0.006.
 
 \section{Experts vs Consensus}
 
@@ -86,7 +99,10 @@ Bias $=$ expert $-$ consensus. Mean Dice across pairs: $0.734$.
 
 Experts~3 and~7 keep high volume ICC ($0.97$ / $0.91$) while punctate-count
 ICC collapses ($0.27$ / $0.21$) with large positive count bias---they over-split
-or over-call small lesions without destroying total volume.
+or over-call small lesions without destroying total volume. Because the
+consensus is fused from these same seven outlines, this arm overstates
+agreement with an independent reference; read it as a ceiling and as a
+measure of how much the experts differ among themselves.
 
 \begin{center}
 \includegraphics[width=0.48\textwidth]{../experiments/E6-biomarkers/figures/train_bland_altman_count.png}
@@ -134,9 +150,48 @@ Philips Ingenia 3T & 0.936 & 0.838 & 0.372 \\
 On the unseen GE scanner, volume agreement among experts vs Consensus remains
 excellent; punctate count remains the weak quantity.
 
-\section{Frozen E1 nnU-Net (MSLesSeg, $n=3$)}
-Fold-0 validation cases from the william bring-up (20 epochs, 2D). Correlations
-at $n=3$ are unstable; the table is a clinical sanity check, not a final claim.
+\section{Frozen test predictions of the group models}\label{sec:frozen}
+The 5-fold test ensembles of the group report were scored on every test set
+from the per-scan tables written by \texttt{scripts/score\_test.py}
+(\texttt{scripts/e6\_frozen\_agreement.py}; the empty-consensus MSSEG scan is
+left out). ICC CIs are percentile bootstraps over patients (10{,}000 resamples).
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{MSSEG in-distribution (29 scans)} & \multicolumn{3}{c}{MSSEG GE (8 scans)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & Count & Volume & Small count & Count & Volume & Small count \\
+\midrule
+E1 nnU-Net & 0.848 & 0.951 & 0.794 & 0.901 & 0.940 & 0.592 \\
+E2a oracle boxes$^\dagger$ & 0.984 & 0.982 & 0.849 & 0.896 & 0.956 & 0.399 \\
+E2b E1 boxes & 0.876 & 0.937 & 0.799 & 0.980 & 0.875 & 0.439 \\
+E2c brain box + tiles & 0.113 & 0.815 & 0.006 & 0.314 & 0.390 & 0.035 \\
+E8 zoomed tiles & 0.602 & 0.759 & 0.292 & 0.452 & 0.448 & 0.046 \\
+\bottomrule
+\end{tabular}\\[0.3em]
+{\small ICC(A,1). Small $=$ lesions $<20\,\mathrm{mm}^3$. $^\dagger$E2a uses
+reference boxes (upper bound).}
+\end{center}
+
+In-distribution, nnU-Net's volume agreed well with the reference (ICC 0.951,
+95\% CI 0.902--0.979), and so did its lesion count (0.848) and small-lesion
+count (0.794), although it under-counted by 10.0 lesions per scan. MedSAM
+without lesion locations (E2c) kept a volume ICC of 0.815, but its lesion count
+(0.113) and small-lesion count (0.006) did not agree at all: it predicted 58.4
+more lesions $<20\,\mathrm{mm}^3$ per scan than the reference, fragments that
+add little volume. E8 cut this excess to 23.4 but stayed well below nnU-Net.
+On GE, nnU-Net's count and volume ICCs stayed high (0.901, 0.940) while its
+small-lesion count ICC fell to 0.592 (0.236--0.960). On ISBI, nnU-Net's volume
+ICC was 0.962 and 0.964 against raters 1 and 2 and its count ICC 0.606 and
+0.450; with 21 scans from 5 patients those CIs are very wide. Full results,
+ISBI included, are in \texttt{results/test/tables/agreement\_icc.csv}.
+
+\section{2D nnU-Net bring-up (MSLesSeg, $n=3$)}
+Fold-0 validation cases from the william bring-up (20 epochs, 2D). This is not
+the group's E1 model. Correlations at $n=3$ are unstable; the table is a
+clinical sanity check, not a final claim.
 
 \begin{center}
 \begin{tabular}{lrrrrrr}
@@ -151,26 +206,32 @@ mslesseg\_009 & 0.282 & 11 & 48 & 1.69 & 3.82 & $1\to22$ \\
 \end{center}
 
 Pooled: volume ICC $\approx0.71$ with mild volume bias; count bias $+34$ lesions
-and punctate-count ICC $\approx0$. E1 \textbf{over-counts}, especially punctate
-lesions---the same qualitative failure mode as the noisier expert raters.
+and punctate-count ICC $\approx0$. The bring-up model \textbf{over-counts},
+especially punctate lesions. The 3D five-fold E1 does the opposite on MSSEG
+(count bias $-10.0$ in-distribution, Section~\ref{sec:frozen}), so this table
+should not be read as E1's behaviour.
 
 \section{Artifacts}
 \begin{itemize}
   \item Metric code: \texttt{src/msbench/metrics/\{agreement,biomarkers,geometry\}.py}
-  \item Scorer: \texttt{scripts/score\_biomarkers.py}
-  \item Tables: \texttt{experiments/E6-biomarkers/tables/}
+  \item Scorer for experts and bring-up: \texttt{scripts/score\_biomarkers.py}
+  \item Scorer for frozen test predictions: \texttt{scripts/e6\_frozen\_agreement.py}
+  \item Expert tables: \texttt{experiments/E6-biomarkers/tables/}
+  \item Model tables: \texttt{results/test/tables/agreement\_icc.csv}
   \item Narrative: \texttt{experiments/E6-biomarkers/RESULTS.md}
 \end{itemize}
 
-\section{Still open}
+\section{Limitations}
 \begin{itemize}
-  \item E2a MedSAM predictions (not yet trained/exported).
-  \item MSSEG-trained nnU-Net preds on Dataset503 (including GE) for a
-        scanner-matched model clinical table.
+  \item The expert arm is compared with a consensus built from the same
+        experts, which inflates agreement.
+  \item The two arms define lesions and small lesions differently
+        (26-connected and ESD $<3\,\mathrm{mm}$ vs 6-connected and
+        $<20\,\mathrm{mm}^3$).
+  \item The model arm's GE (8 scans) and ISBI (5 patients) ICCs have wide CIs.
 \end{itemize}
 
-Aim~3 as scoped for the human reference table and a frozen-E1 bring-up score
-is complete. The open items are model-coverage extensions, not blockers for
-the count/volume agreement methodology.
+Aim~3 is complete for the human reference table and for the frozen test
+predictions of every group model.
 
 \end{document}

@@ -34,8 +34,9 @@ data/predictions/medsam_msseg/
 See [`RESULTS.md`](RESULTS.md).
 
 - Experts vs Consensus: **train (105)** and **test (266, incl. GE)** scored.
-- Frozen E1 MSLesSeg fold-0 val (**n=3**) scored under `out_nnunet_e1/`.
-- E2a / MSSEG model preds still open.
+- Bring-up 2D nnU-Net, MSLesSeg fold-0 val (**n=3**, not the report's E1), scored under `out_nnunet_e1/`.
+- Frozen test predictions of E1, E2a, E2b, E2c and E8 (MSSEG ID, GE, ISBI) scored by
+  `scripts/e6_frozen_agreement.py` → `results/test/tables/agreement_icc.csv`.
 
 ## Run
 

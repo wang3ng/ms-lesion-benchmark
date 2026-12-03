@@ -262,12 +262,16 @@ into this repo.
   `Dataset502` / `Dataset503` (local; not in git).
 - **Aim 3 / E6 (done for the scoped analysis):** expert vs Consensus
   count/volume/punctate agreement on train ($n=105$) and test ($n=266$,
-  incl.\ GE); frozen E1 fold-0 val masks scored ($n=3$). Volume ICC stays
-  high ($\approx0.95$–$0.97$); punctate-count ICC does not ($\approx0.29$–$0.44$).
+  incl.\ GE). Volume ICC stays high ($\approx0.95$–$0.97$); punctate-count ICC
+  does not ($\approx0.29$–$0.44$).
   See [`proposal/aim3_biomarkers_report.pdf`](proposal/aim3_biomarkers_report.pdf)
   and [`experiments/E6-biomarkers/`](experiments/E6-biomarkers/).
-- **Still open:** E2a MedSAM preds; MSSEG-trained model preds on the GE
-  hold-out.
+- **Aim 3 / E6 on the frozen test predictions:** count, volume and
+  <20 mm³-count ICC for E1, E2a, E2b, E2c and E8 on MSSEG in-distribution, GE
+  and ISBI, from the per-scan test tables
+  ([`scripts/e6_frozen_agreement.py`](scripts/e6_frozen_agreement.py) →
+  [`results/test/tables/agreement_icc.csv`](results/test/tables/agreement_icc.csv);
+  report Section 3.6, Table 4).
 
 ## References
 
