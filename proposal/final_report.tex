@@ -37,9 +37,11 @@ lesions, but its outlines were worse than nnU-Net's in-distribution and only
 equal or better on other scanners. Two exploratory experiments, an
 MS-specific SAM adaptation and training on about seven times more data, did
 not change the conclusion: for MS lesions, the foundation model's bottleneck
-is detection. An additional clinical agreement analysis (Aim~3 / E6) shows
-that expert and frozen-model masks can retain high lesion-\emph{volume} ICC
-while punctate lesion-\emph{count} ICC collapses.
+is detection. A clinical agreement analysis (Aim~3 / E6) shows the same
+pattern in lesion counts: total lesion volume agreed well with the reference
+for the experts and for nnU-Net (ICC 0.95 in-distribution), whereas
+small-lesion counts agreed poorly among the experts and not at all for MedSAM
+without lesion locations (ICC 0.01).
 \end{abstract}
 
 \section{Introduction}
@@ -95,8 +97,9 @@ in-distribution test set, an unseen GE scanner and ISBI 2015, using
 lesion-level metrics stratified by lesion size. Two exploratory experiments
 complete the study: an MS-specific SAM adaptation (MS-SAMLess) and training
 on about seven times more data. A follow-on Aim~3 analysis reports lesion
-count and volume agreement (Pearson/Spearman, ICC, Bland--Altman), including
-a punctate (ESD~$<3\,\mathrm{mm}$) stratum.
+count, small-lesion count and volume agreement (Pearson/Spearman, ICC,
+Bland--Altman), both between the seven experts and the consensus and between
+every model's frozen test predictions and the reference.
 
 \section{Methods}
 
@@ -257,8 +260,13 @@ in three lesion-volume bins ($<20$, $20$--$100$ and $\ge100\,\mathrm{mm}^3$),
 whose edges were fixed from the MSSEG training consensus (557 lesions: 133,
 252 and 172) before any test result was seen. Lesion count and volume
 agreement are assessed with Bland--Altman analysis and, in Aim~3 / E6, with
-Pearson/Spearman correlation, ICC(A,1), MAE and bias, stratified by punctate
-lesions (ESD~$<3\,\mathrm{mm}$). Segmentation-quality metrics added after the
+Pearson/Spearman correlation, ICC(A,1) (two-way random effects, absolute
+agreement), MAE and bias. For the model predictions, Aim~3 uses the lesion
+rule above and counts small lesions with the $<20\,\mathrm{mm}^3$ bin. Its
+expert-versus-consensus arm was scored separately with 26-connected
+components and a punctate cut at an equivalent-sphere diameter (ESD) of
+$3\,\mathrm{mm}$ ($\approx14.1\,\mathrm{mm}^3$), so the small-lesion counts
+of the two arms are not directly comparable. Segmentation-quality metrics added after the
 freeze are lesion-wise Dice and per-lesion 95th-percentile Hausdorff distance
 (HD95) for detected lesions, and whole-mask HD95 and IoU.
 
@@ -276,8 +284,9 @@ We used Python 3.12 with PyTorch 2.11, nnU-Net v2 2.8.1, MONAI 1.6.1 and
 (24\,GB). E1 training took about 46 GPU-hours in total, and each MedSAM fold
 about 6 minutes. Code, configurations and per-scan results are available at
 \url{https://github.com/wang3ng/ms-lesion-benchmark}; images and masks are not
-redistributed. Aim~3 scoring used the same repository
-(\texttt{scripts/score\_biomarkers.py}).
+redistributed. Aim~3 scoring used \nolinkurl{scripts/score_biomarkers.py}
+(experts) and \nolinkurl{scripts/e6_frozen_agreement.py} (model predictions)
+in the same repository.
 
 \section{Results}
 
@@ -486,18 +495,21 @@ single E9 models against 5-fold ensembles and mix in a different annotation
 protocol, so they bound rather than measure the effect of more data.
 
 \subsection{Aim~3 / E6: lesion count and volume agreement}
-The draft report left automated count/volume agreement as future work. Aim~3
-fills that clinical gap without new training: score frozen masks with
-Pearson~$r$, Spearman~$\rho$, ICC(A,1), MAE, bias and Bland--Altman plots,
-including a punctate stratum (ESD~$<3\,\mathrm{mm}$, $\approx14.1\,\mathrm{mm}^3$).
+Section~3.3 reported Bland--Altman bias for lesion count and volume. Aim~3
+adds correlation and ICC(A,1), without new training, in two arms: the seven
+MSSEG experts against the consensus, and the frozen test predictions of every
+model against the reference.
 
-\textbf{Experts vs Consensus.} On MSSEG training ($n=105$ expert--case pairs)
+\textbf{Experts vs consensus.} On MSSEG training ($n=105$ expert--case pairs)
 volume ICC is 0.954 while punctate-count ICC is 0.290 (mean Dice 0.734). On
 testing ($n=266$, including GE) volume ICC is 0.965 and punctate-count ICC is
 0.437 (mean Dice 0.702). On the GE hold-out alone ($n=56$) volume ICC remains
 0.979 while punctate-count ICC is 0.342. Experts~3 and~7 keep high volume ICC
 with collapsed punctate-count ICC and large positive count bias---they
-over-call small lesions without destroying total volume.
+over-call small lesions without destroying total volume. Because the
+consensus is fused from these same seven delineations, this arm overstates
+agreement with an independent reference; it is best read as a ceiling and as
+a measure of how much the experts differ among themselves.
 
 \begin{center}
 \small
@@ -522,13 +534,55 @@ Test punctate count & 0.555 & 0.685 & 12.59 & $+5.97$ & \textbf{0.437} \\
 {\scriptsize Bland--Altman: training experts vs Consensus (count, volume).}
 \end{center}
 
-\textbf{Frozen E1 bring-up (MSLesSeg, $n=3$).} Fold-0 validation masks from a
-short william nnU-Net 2D run (20 epochs, Dataset501) over-count sharply
-(count bias $+34$; punctate-count ICC $\approx0$) while volume ICC stays
-moderate ($\approx0.71$). Same qualitative failure mode as the noisier human
-raters: Dice/volume can look acceptable while laboratory counts do not.
-Tables live under \texttt{experiments/E6-biomarkers/}; a short standalone note
-is \texttt{proposal/aim3\_biomarkers\_report.pdf}.
+\textbf{Frozen model predictions.} We scored the 5-fold test ensembles of
+Section~3.3 on every test set (Table~\ref{tab:agreement}). In-distribution, nnU-Net's total
+volume agreed well with the reference (ICC 0.951, 95\% CI 0.902--0.979), and
+so did its lesion count (0.848) and small-lesion count (0.794), even though it
+under-counted by 10.0 lesions per scan. MedSAM without lesion locations (E2c)
+reached a volume ICC of 0.815, yet its lesion count (0.113, $-0.051$ to
+0.272) and small-lesion count (0.006) did not agree at all: it predicted 58.4
+more lesions $<20\,\mathrm{mm}^3$ per scan than the reference, fragments that
+add little volume. E8 cut this excess to 23.4 but stayed far below nnU-Net
+(small-lesion count ICC 0.292). On the GE scanner, nnU-Net's count and volume
+ICCs stayed high (0.901 and 0.940), but its small-lesion count ICC fell to
+0.592 (0.236--0.960), and even oracle-box MedSAM reached only 0.399; the
+lesion-agnostic MedSAM conditions also lost volume agreement (ICC 0.39--0.45,
+volume bias about $-12$\,mL). On ISBI, nnU-Net's volume ICC remained high
+(0.962 and 0.964 against raters 1 and 2) and its count ICC was moderate (0.606
+and 0.450); with 21 scans from 5 patients, these CIs are very wide.
+
+\begin{table}[t]
+\centering
+\caption{Agreement (ICC(A,1)) of frozen test predictions with the reference
+(5-fold ensembles; empty-consensus scan excluded). Small = lesions
+$<20\,\mathrm{mm}^3$. Patient-bootstrap CIs, Pearson and Spearman correlation,
+MAE and bias for every model and test set, ISBI included, are in
+\nolinkurl{results/test/tables/agreement_icc.csv}. $\dagger$ E2a uses reference
+boxes (upper bound).}
+\label{tab:agreement}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{MSSEG in-distribution (29 scans)} & \multicolumn{3}{c}{MSSEG GE (8 scans)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & Count & Volume & Small count & Count & Volume & Small count \\
+\midrule
+E1 nnU-Net & 0.848 & 0.951 & 0.794 & 0.901 & 0.940 & 0.592 \\
+E2a oracle boxes\,$\dagger$ & 0.984 & 0.982 & 0.849 & 0.896 & 0.956 & 0.399 \\
+E2b E1 boxes & 0.876 & 0.937 & 0.799 & 0.980 & 0.875 & 0.439 \\
+E2c brain box + tiles & 0.113 & 0.815 & 0.006 & 0.314 & 0.390 & 0.035 \\
+E8 zoomed tiles & 0.602 & 0.759 & 0.292 & 0.452 & 0.448 & 0.046 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Volume therefore hides the same failures that Dice hides: judged on volume
+alone, E2c looks usable in-distribution, but its counts show it cannot be
+used to count lesions. An earlier check of a 20-epoch 2D nnU-Net bring-up on
+three MSLesSeg validation cases, which is not the E1 model above, is kept in
+\nolinkurl{experiments/E6-biomarkers/RESULTS.md}. Expert tables are under
+\nolinkurl{experiments/E6-biomarkers/}, and a short standalone note is
+\nolinkurl{proposal/aim3_biomarkers_report.pdf}.
 
 \section{Discussion}
 
@@ -561,9 +615,13 @@ About seven times more training data did not rescue MedSAM, left nnU-Net
 unchanged in-distribution, and degraded the 2D CNN, showing that adding data
 from another source and annotation protocol is not automatically beneficial.
 
-Aim~3 shows the clinical side of the same small-lesion story: volume agreement
-with Consensus can be excellent while punctate counts disagree---for both
-experts and a frozen bring-up model.
+Aim~3 shows the clinical side of the same story. Total lesion volume agreed
+well with the reference for the experts and for nnU-Net, and even MedSAM
+without lesion locations reached a volume ICC of 0.82 in-distribution, yet its
+lesion counts did not agree at all because its false positives are small
+fragments that add almost no volume. Like Dice, volume can look acceptable
+while the count is wrong, so a clinical pipeline should check lesion counts,
+and small-lesion counts in particular.
 
 \subsection{Comparison with previous work}
 Our findings agree with the MSSEG-2016 challenge, where small lesions and a
@@ -594,9 +652,10 @@ correction. MedSAM was used in 2D with a frozen image encoder, and our box
 designs are one set of reasonable choices. Some analyses were added after the
 results freeze (the E2c loss correction, the predicted-IoU filter, the
 segmentation-quality metrics and the exploratory E7 and E9); we have labelled
-them as such and changed no earlier number. Aim~3's frozen-model arm currently
-covers only the MSLesSeg E1 bring-up ($n=3$); MedSAM and MSSEG-trained nnU-Net
-predictions remain open.
+them as such and changed no earlier number. In Aim~3, the expert arm is
+compared with a consensus built from the same experts, which inflates
+agreement, and it uses a different small-lesion definition from the model arm;
+the model arm's GE (8 scans) and ISBI (5 patients) ICCs have wide CIs.
 
 \subsection{Future work}
 \begin{itemize}
@@ -611,8 +670,9 @@ predictions remain open.
         MedSAM's better outlines of medium lesions on the unseen GE scanner.
   \item Interactive use, where a clinician marks lesions and MedSAM outlines
         them, which is the setting our oracle condition approximates.
-  \item Data scaling with harmonised labels; extend Aim~3 count/volume tables
-        to MedSAM and MSSEG-trained model predictions on the GE hold-out.
+  \item Data scaling with harmonised labels, and Aim~3 count and volume
+        agreement on clinical MS cohorts whose manual counts are independent
+        of the training labels.
 \end{itemize}
 
 \section{Conclusion}
@@ -628,9 +688,10 @@ its outlines were not consistently better than nnU-Net's: worse
 in-distribution, and equal or better on other scanners. For small, scattered
 lesions with labelled training data available, a specialist model remains the
 better choice; foundation models look more promising as interactive tools or
-as outliners paired with a dedicated detector. Separately, Aim~3 shows that
-lesion volume can agree with Consensus while punctate lesion count does not---a
-clinical measurement gap that Dice alone does not reveal.
+as outliners paired with a dedicated detector. Aim~3 adds that total lesion
+volume can agree with the reference while lesion counts do not: MedSAM
+without lesion locations reached a volume ICC of 0.82 but a small-lesion count
+ICC of 0.01, a gap that neither Dice nor volume reveals.
 
 \section{Team member contributions}
 \begin{center}
@@ -652,7 +713,21 @@ E8), test-set evaluation, and the exploratory MS-SAMLess (E7) and data-scaling
 assembled the final report, and wrote the Introduction, Discussion and
 Conclusion. \\
 \midrule
-Yi Cheng & [to be filled] \\
+Yi Cheng &
+Led the pre-proposal feasibility and dataset review (MSSEG-2016 with its GE
+hold-out, ISBI~2015 via the JHU IACL page, public fallbacks). In the proposal
+review, raised the issue that nnU-Net-derived boxes cap MedSAM's recall and
+compared five ways to generate lesion-agnostic prompts, recommending
+coverage boxes (a whole-brain box plus tiles) over detector-based ones; this
+led to the fair-comparison condition E2c (Section~2.2). Flagged that the
+lesion-matching thresholds had to be checked against animaSegPerfAnalyzer
+before any lesion-level result was reported (Section~2.3). Wrote the Beyond
+Dice paper review that shaped the finding-versus-tracing framing
+(Sections~1, 4.2). Extended Aim~3 to the frozen test predictions of all
+models (\nolinkurl{scripts/e6_frozen_agreement.py},
+Table~\ref{tab:agreement}) and revised Section~3.6 to match. Merged the pull
+request that aligned the repository with the full proposal, and reviewed all
+report drafts against the rubrics. \\
 \midrule
 Xuyang Wang & [to be filled] \\
 \midrule
