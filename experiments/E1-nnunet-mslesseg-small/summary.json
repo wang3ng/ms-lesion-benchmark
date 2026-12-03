@@ -1,0 +1,74 @@
+{
+    "foreground_mean": {
+        "Dice": 0.5889943381542079,
+        "FN": 6298.666666666667,
+        "FP": 3161.0,
+        "IoU": 0.4528249281669241,
+        "TN": 7200525.666666667,
+        "TP": 11046.666666666666,
+        "n_pred": 14207.666666666666,
+        "n_ref": 17345.333333333332
+    },
+    "mean": {
+        "1": {
+            "Dice": 0.5889943381542079,
+            "FN": 6298.666666666667,
+            "FP": 3161.0,
+            "IoU": 0.4528249281669241,
+            "TN": 7200525.666666667,
+            "TP": 11046.666666666666,
+            "n_pred": 14207.666666666666,
+            "n_ref": 17345.333333333332
+        }
+    },
+    "metric_per_case": [
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8239595050618672,
+                    "FN": 811,
+                    "FP": 5449,
+                    "IoU": 0.7006217120994739,
+                    "TN": 7200122,
+                    "TP": 14650,
+                    "n_pred": 20099,
+                    "n_ref": 15461
+                }
+            },
+            "prediction_file": "/home/william/projects/ms-lesion-benchmark/data/nnUNet_results/Dataset501_MSLesSegSmall/nnUNetTrainer_20epochs__nnUNetPlans__2d/fold_0/validation/mslesseg_001.nii.gz",
+            "reference_file": "/home/william/projects/ms-lesion-benchmark/data/nnUNet_preprocessed/Dataset501_MSLesSegSmall/gt_segmentations/mslesseg_001.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.6610931755836303,
+                    "FN": 17169,
+                    "FP": 992,
+                    "IoU": 0.493755923510063,
+                    "TN": 7185158,
+                    "TP": 17713,
+                    "n_pred": 18705,
+                    "n_ref": 34882
+                }
+            },
+            "prediction_file": "/home/william/projects/ms-lesion-benchmark/data/nnUNet_results/Dataset501_MSLesSegSmall/nnUNetTrainer_20epochs__nnUNetPlans__2d/fold_0/validation/mslesseg_004.nii.gz",
+            "reference_file": "/home/william/projects/ms-lesion-benchmark/data/nnUNet_preprocessed/Dataset501_MSLesSegSmall/gt_segmentations/mslesseg_004.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.2819303338171263,
+                    "FN": 916,
+                    "FP": 3042,
+                    "IoU": 0.16409714889123547,
+                    "TN": 7216297,
+                    "TP": 777,
+                    "n_pred": 3819,
+                    "n_ref": 1693
+                }
+            },
+            "prediction_file": "/home/william/projects/ms-lesion-benchmark/data/nnUNet_results/Dataset501_MSLesSegSmall/nnUNetTrainer_20epochs__nnUNetPlans__2d/fold_0/validation/mslesseg_009.nii.gz",
+            "reference_file": "/home/william/projects/ms-lesion-benchmark/data/nnUNet_preprocessed/Dataset501_MSLesSegSmall/gt_segmentations/mslesseg_009.nii.gz"
+        }
+    ]
+}

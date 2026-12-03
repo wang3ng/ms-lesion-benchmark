@@ -1,0 +1,730 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{times}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{multirow}
+\usepackage{array}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\graphicspath{{final_report_figures/}{../experiments/E6-biomarkers/figures/}}
+\title{Can a Medical Foundation Model Find Small Multiple Sclerosis Lesions?\\
+Benchmarking and Diagnosing MedSAM against nnU-Net across Scanners}
+\author{Aijing Lin, Yi Cheng, Xuyang Wang, Minghui Zhang, William Wang}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Automated multiple sclerosis (MS) lesion segmentation must find many small,
+scattered lesions and keep working when the scanner changes. This report
+investigated whether MedSAM as a medical foundation model can match the
+specialist nnU-Net, and if not, whether its weakness lies in finding lesions
+or in outlining them. Using MSSEG-2016 (15 training patients, 5-fold
+cross-validation), we compared nnU-Net with MedSAM under three box
+conditions: boxes from the reference, boxes around nnU-Net's detections and
+lesion-agnostic whole-brain and tile boxes, plus one fix selected by a rule
+fixed before training. We evaluated lesion-level, size-stratified metrics on
+an in-distribution test set, an unseen GE scanner and ISBI 2015. On the
+in-distribution test set nnU-Net reached a lesion F1 of 0.725. MedSAM without
+lesion locations reached 0.235 (0.376 with the zoomed-tile fix) with 36--79
+false-positive lesions per scan, and refining nnU-Net's detections with
+MedSAM lowered F1 to 0.675. Given reference boxes, MedSAM recovered most
+lesions, but its outlines were worse than nnU-Net's in-distribution and only
+equal or better on other scanners. Two exploratory experiments, an
+MS-specific SAM adaptation and training on about seven times more data, did
+not change the conclusion: for MS lesions, the foundation model's bottleneck
+is detection. An additional clinical agreement analysis (Aim~3 / E6) shows
+that expert and frozen-model masks can retain high lesion-\emph{volume} ICC
+while punctate lesion-\emph{count} ICC collapses.
+\end{abstract}
+
+\section{Introduction}
+Multiple sclerosis (MS) is a chronic immune-mediated disease of the central
+nervous system that affects an estimated 2.8 million people worldwide and is
+usually diagnosed in young adults~\cite{walton2020}. Damage to the brain and
+spinal cord causes symptoms such as weakness, walking difficulty and fatigue
+that can accumulate into lasting disability~\cite{reich2018}. MRI is central
+to MS care: the McDonald criteria use MRI lesions to establish dissemination
+in space and time for diagnosis~\cite{thompson2018}, and new or enlarging
+lesions on follow-up scans are used to monitor disease activity and judge
+treatment response~\cite{wattjes2021}. Lesion counts and volumes are still
+largely derived from manual delineation, which is slow because one patient
+can have dozens of small, scattered lesions, and which varies between
+experts~\cite{commowick2018,commowick2021}.
+
+Automated segmentation has been benchmarked in public challenges. In the
+MICCAI 2016 MSSEG challenge, thirteen pipelines were scored against a
+seven-expert consensus; the best automated methods remained below the best
+experts in both delineation and lesion detection, and performance dropped
+further on a scanner withheld from training~\cite{commowick2018}. The ISBI
+2015 longitudinal challenge reached similar conclusions~\cite{carass2017}.
+Since then, nnU-Net, a self-configuring U-Net that chooses its own
+preprocessing, patch size and architecture from the data, has become a
+standard strong baseline in medical image segmentation~\cite{isensee2021}.
+Recent MS evaluations found nnU-Net among the best-performing models, but
+every model, nnU-Net included, struggled with small lesions, and voxel-wise
+Dice hid these failures; the authors therefore recommend lesion-wise and
+size-stratified metrics~\cite{basit2026a,basit2026b}.
+
+Foundation models offer a different route. The Segment Anything Model (SAM)
+is a promptable segmenter, trained on over a billion masks, that outlines an
+object indicated by a point or a box~\cite{kirillov2023}. MedSAM fine-tuned
+SAM on about 1.6 million medical image--mask pairs and reported higher
+accuracy than modality-specific models~\cite{ma2024}. Both models need a
+prompt telling them where to look, and MedSAM's evaluation drew its boxes
+from the reference masks, so its ability to find targets was never tested.
+For MS, MS-SAMLess uses SAM only during training to guide a dense prompt
+learner and removes it at inference~\cite{proietto2026}. In its own
+comparison, zero-shot SAM and MedSAM performed poorly on MS lesions and a
+SAM-free CNN baseline came close to the full method; the study did not
+compare against nnU-Net.
+
+This project asks whether a medical foundation model can find and outline
+small MS lesions as well as a specialist model, including on a scanner it has
+never seen, and if not, whether its weakness lies in finding lesions or in
+tracing them. We compare nnU-Net with MedSAM under three box conditions that
+separate these two abilities: boxes from the reference (an upper bound on
+tracing), boxes around nnU-Net's detections, and lesion-agnostic boxes that
+require MedSAM to find lesions itself. We also test one fix chosen by a rule
+fixed before training. Evaluation covers MSSEG-2016 cross-validation, an
+in-distribution test set, an unseen GE scanner and ISBI 2015, using
+lesion-level metrics stratified by lesion size. Two exploratory experiments
+complete the study: an MS-specific SAM adaptation (MS-SAMLess) and training
+on about seven times more data. A follow-on Aim~3 analysis reports lesion
+count and volume agreement (Pearson/Spearman, ICC, Bland--Altman), including
+a punctate (ESD~$<3\,\mathrm{mm}$) stratum.
+
+\section{Methods}
+
+\subsection{Data}
+We used the preprocessed release of the MSSEG-2016 challenge~\cite{commowick2018,commowick2021},
+in which the organisers denoised, registered, skull-stripped and bias-corrected
+all images. The reference for each case is the challenge consensus of seven
+expert delineations. The 15 training patients come from three scanners
+(Siemens Verio 3T, Siemens Aera 1.5T and Philips Ingenia 3T; 5 patients each).
+The 38 test scans comprise 10 per training scanner and 8 from a GE Discovery
+3T that is absent from training and serves as an unseen-scanner test. As an
+external test set we used the 21 labelled scans of the ISBI 2015 longitudinal
+challenge~\cite{carass2017}, which come from 5 patients scanned on one Philips
+3T system; ISBI provides two raters and no consensus, so we scored against
+each rater separately. Only FLAIR, T1 and T2 were used, the contrasts shared
+by all datasets, and all images and masks were kept on each case's FLAIR grid
+(Table~\ref{tab:datasets}).
+
+Model development used patient-level 5-fold cross-validation (CV) on the 15
+MSSEG training patients, with one patient per scanner in each validation fold.
+All design choices (training length, lesion-size bins, the E8 decision and the
+post-hoc corrections described below) were made on the CV folds; no test case
+was used for any choice. The exploratory experiment E9 additionally used 84
+scans of 49 patients from the MSLesSeg training release~\cite{guarnera2025},
+after excluding 9 scans from GE or unknown scanners so that the GE test
+remained unseen.
+
+\begin{table}[t]
+\centering
+\caption{Datasets, scanners and roles.
+Inputs: FLAIR, T1 and T2 on the FLAIR grid. References: MSSEG consensus of
+seven experts; ISBI raters 1 and 2; MSLesSeg's own masks (a different
+annotation protocol). One in-distribution test scan has an empty consensus
+and is reported separately.}
+\label{tab:datasets}
+\scriptsize
+\begin{tabular}{@{}llp{1.2cm}rrp{3.4cm}@{}}
+\toprule
+Dataset & Scanner (site) & Field & Scans & Patients & Role \\
+\midrule
+\multirow{3}{*}{MSSEG-2016 training}
+ & Siemens Verio (Rennes) & 3T & 5 & 5 & 5-fold CV (development) \\
+ & Siemens Aera (Lyon) & 1.5T & 5 & 5 & 5-fold CV (development) \\
+ & Philips Ingenia (Lyon) & 3T & 5 & 5 & 5-fold CV (development) \\
+\midrule
+\multirow{4}{*}{MSSEG-2016 test}
+ & Siemens Verio (Rennes) & 3T & 10 & 10 & In-distribution test \\
+ & Siemens Aera (Lyon) & 1.5T & 10 & 10 & In-distribution test \\
+ & Philips Ingenia (Lyon) & 3T & 10 & 10 & In-distribution test \\
+ & GE Discovery (Bordeaux) & 3T & 8 & 8 & Unseen-scanner test \\
+\midrule
+ISBI 2015 (labelled) & Philips & 3T & 21 & 5 & External test, each rater scored separately \\
+MSLesSeg training (E9) & Philips Ingenia / Achieva & -- & 84 & 49 & Exploratory E9 training only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Models and conditions}
+\textbf{E1, nnU-Net.} We trained nnU-Net v2~\cite{isensee2021} in its
+\texttt{3d\_fullres} configuration with default automatic planning (patch
+$96\times160\times160$, target spacing $1.1\times0.744\times0.744\,\mathrm{mm}$)
+and the default trainer for 1000 epochs in each fold (about 9\,h per fold).
+Test predictions are the 5-fold ensemble.
+
+\textbf{MedSAM conditions.} All MedSAM conditions use MedSAM ViT-B~\cite{ma2024}
+with a frozen image encoder; embeddings of all brain-containing axial slices
+were computed once and cached. FLAIR, T1 and T2 form the three input channels,
+each clipped to its 0.5--99.5 brain percentile, on a $1024\times1024$ canvas
+that preserves the physical aspect ratio. For each condition and fold we
+fine-tuned the prompt encoder and mask decoder for 10{,}000 steps of 16 boxes
+(AdamW, learning rate $10^{-4}$) and kept the last checkpoint. At inference,
+each pixel takes the mean probability over the boxes covering it, thresholded
+at 0.5, and slices are stacked into a 3D mask. Each condition uses the same
+type of box during training and testing (Figure~\ref{fig:qual}, top row):
+\begin{itemize}
+  \item \textbf{E2a, oracle boxes:} one box per 2D reference lesion component
+        per slice, with each side enlarged by 0--5 voxels. Because the boxes
+        come from the reference, E2a is an upper bound on tracing rather than
+        a fair comparison.
+  \item \textbf{E2b, nnU-Net boxes:} the same box construction around E1's
+        predictions (out-of-fold masks for training patients, the E1 ensemble
+        for test scans), testing whether MedSAM can refine nnU-Net.
+  \item \textbf{E2c, lesion-agnostic boxes:} one whole-brain box per slice
+        plus a $4\times4$ grid of tiles (25\% overlap) inside the brain,
+        including lesion-free tiles. This is the fair head-to-head comparison
+        with E1.
+  \item \textbf{E8, one targeted fix,} chosen by a rule written into the
+        configuration before any MedSAM training: if the pooled CV recall of
+        lesions $<20\,\mathrm{mm}^3$ satisfied
+        $\mathrm{recall(E2a)}-\mathrm{recall(E2c)}\ge0.15$ (a finding problem),
+        the fix would be zoomed tiles; otherwise, if $\mathrm{recall(E2a)}<0.6$
+        (a tracing problem), a small-lesion-weighted loss. The rule gave
+        $0.669-0.150=0.519$ and selected zoomed tiles: E2c with each tile
+        cropped and re-embedded at about $4\times$ zoom.
+\end{itemize}
+On the test sets, all MedSAM conditions are 5-fold mean-probability ensembles.
+
+\textbf{Post-hoc corrections and additions.} Three changes were made after
+results had been seen and are labelled as such. (i)~The first E2c run, which
+used MedSAM's per-box Dice plus binary cross-entropy (BCE) loss, collapsed on
+the training folds: the tiles learned to output empty masks while the
+whole-brain box over-segmented. Based on training-fold behaviour only, we
+changed the loss to BCE on every box plus Dice only on boxes containing
+lesion, used it for E2b, E2c and E8 (E2a's loss is mathematically unchanged),
+and added a training-only collapse check; the first run is kept as a
+documented failure. (ii)~An exploratory filter removed MedSAM masks with a
+low predicted-IoU score, with thresholds chosen by nested CV inside each
+training fold. (iii)~Segmentation-quality metrics, and an E2a-versus-E1
+comparison on lesions detected by both models, were computed on the frozen
+predictions without changing any earlier number.
+
+\textbf{E7, MS-SAMLess} (exploratory, added after the results freeze). We
+adapted the public MS-SAMLess code~\cite{proietto2026}, in which a HarDNet-85
+prompt learner~\cite{chao2019} is trained with a frozen SAM ViT-B; SAM is then
+replaced by a light convolutional head, and that SAM-free model is evaluated.
+A HarDNet Segmentor baseline, the same network trained without SAM guidance
+for the same total training, isolates the effect of SAM. We kept the published
+hyperparameters except for FLAIR/T1/T2 inputs instead of FLAIR only; each
+training scan repeated 8 times per epoch to approximate the number of updates
+in the original setting; last-epoch checkpoints instead of the best validation
+IoU (matching our other models); 1\,mm resampling at inference as in training;
+and 5-fold test ensembles.
+
+\textbf{E9, data scaling} (exploratory, added after the results freeze;
+MSLesSeg follows a different annotation protocol). One model per method was
+trained, without CV, on 99 scans from 64 patients (MSSEG training plus
+MSLesSeg, no GE scans): nnU-Net with automatic planning and its standard 1000
+epochs, and MedSAM E2c and the HarDNet Segmentor with the same number of
+updates per training scan as in CV. Each is compared with its frozen
+5-fold-ensemble counterpart.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{image1.png}
+\caption{Qualitative comparison on one MSSEG in-distribution test slice
+(scan \texttt{msseg\_test\_c07\_p02}, Siemens Aera 1.5T, axial slice 160).
+The scan is the one whose E1 lesion F1 is closest to the test-set median
+(0.774), and the slice is the one crossed by the most reference lesions that
+includes at least one lesion $<20\,\mathrm{mm}^3$. Top row: FLAIR, consensus,
+E2a oracle boxes, and E2c whole-brain box with tiles. Bottom row: predictions
+of each model; E7 models are exploratory.}
+\label{fig:qual}
+\end{figure}
+
+\subsection{Evaluation}
+Lesions were defined and matched with a port of animaSegPerfAnalyzer, the
+MSSEG-2016 evaluation tool~\cite{commowick2018,anima}. Lesions are 6-connected
+components larger than $3\,\mathrm{mm}^3$. A reference lesion counts as
+detected if more than $\alpha=0.10$ of it is covered by predicted components
+that do not lie mostly outside the reference ($\beta=0.70$, $\gamma=0.65$),
+and predicted components are judged symmetrically for precision. The port
+matched the original binary in all 120 comparisons (15 training patients
+$\times$ 8 masks) to within $5\times10^{-7}$.
+
+Per scan we report voxel Dice, lesion-wise precision, recall and F1, and the
+number of false-positive (FP) lesions. Recall and FP lesions are also reported
+in three lesion-volume bins ($<20$, $20$--$100$ and $\ge100\,\mathrm{mm}^3$),
+whose edges were fixed from the MSSEG training consensus (557 lesions: 133,
+252 and 172) before any test result was seen. Lesion count and volume
+agreement are assessed with Bland--Altman analysis and, in Aim~3 / E6, with
+Pearson/Spearman correlation, ICC(A,1), MAE and bias, stratified by punctate
+lesions (ESD~$<3\,\mathrm{mm}$). Segmentation-quality metrics added after the
+freeze are lesion-wise Dice and per-lesion 95th-percentile Hausdorff distance
+(HD95) for detected lesions, and whole-mask HD95 and IoU.
+
+95\% confidence intervals (CIs) are percentile bootstraps with 10{,}000
+resamples of patients. Models are compared on the same scans with paired
+differences, paired bootstrap CIs and two-sided Wilcoxon signed-rank tests,
+Holm-adjusted within each comparison and test set. ISBI's 21 scans come from
+5 patients, so ISBI analyses resample patients and use per-patient means
+(smallest attainable $p=0.0625$). One MSSEG test scan has an empty consensus;
+it is reported separately and excluded from averages and tests.
+
+\subsection{Software and hardware}
+We used Python 3.12 with PyTorch 2.11, nnU-Net v2 2.8.1, MONAI 1.6.1 and
+\texttt{segment-anything} 1.0 on a shared workstation with one NVIDIA RTX 4090
+(24\,GB). E1 training took about 46 GPU-hours in total, and each MedSAM fold
+about 6 minutes. Code, configurations and per-scan results are available at
+\url{https://github.com/wang3ng/ms-lesion-benchmark}; images and masks are not
+redistributed. Aim~3 scoring used the same repository
+(\texttt{scripts/score\_biomarkers.py}).
+
+\section{Results}
+
+\subsection{nnU-Net in cross-validation and where it fails}
+In CV, E1 reached a mean Dice of 0.767 (95\% CI 0.727--0.807), lesion-wise
+precision 0.734, recall 0.687 and F1 0.693 (0.627--0.757), with 8.3 FP lesions
+per scan (Table~\ref{tab:cv}). Its failures concentrate on small lesions
+(Figure~\ref{fig:recall-cv}). Pooled recall was 0.474 (63 of 133) for lesions
+$<20\,\mathrm{mm}^3$, 0.714 (180 of 252) for $20$--$100\,\mathrm{mm}^3$ and
+0.866 (149 of 172) for $\ge100\,\mathrm{mm}^3$. Of the 165 missed lesions, 153
+had no predicted voxel at all, so the misses are failures to find lesions
+rather than near-misses of the matching rule. Small lesions also dominate the
+errors in the other direction: 83 of the 125 FP lesions (66\%) were
+$<20\,\mathrm{mm}^3$.
+
+\subsection{MedSAM in cross-validation: finding versus tracing}
+The MedSAM conditions separate the two parts of the task
+(Table~\ref{tab:cv}, Figures~\ref{fig:recall-cv} and~\ref{fig:fp-cv}). Given
+oracle boxes, E2a recovered 0.964 of $20$--$100\,\mathrm{mm}^3$ and 0.994 of
+$\ge100\,\mathrm{mm}^3$ lesions and reached a lesion F1 of 0.840; even so, it
+detected only 0.669 (89 of 133) of lesions $<20\,\mathrm{mm}^3$, and 92\% of
+its FP lesions were $<20\,\mathrm{mm}^3$. Without lesion locations, E2c was
+far below E1: Dice $-0.310$ ($-0.355$ to $-0.262$), lesion F1 $-0.484$
+($-0.561$ to $-0.408$) and 104.8 more FP lesions per scan, all with
+Holm-adjusted $p<0.001$. E2c's pooled recall of lesions $<20\,\mathrm{mm}^3$
+was 0.150 (20 of 133), and 84\% of its 1{,}697 FP lesions were
+$<20\,\mathrm{mm}^3$. The gap between E2a and E2c is therefore mainly a
+detection gap: the difference in pooled recall of lesions $<20\,\mathrm{mm}^3$
+was 0.519 (0.381--0.628). The first, collapsed E2c run was worse still (Dice
+0.170, lesion F1 0.067) and would have led to the same E8 choice.
+
+E2b, which places MedSAM boxes around E1's own detections, did not improve on
+E1: Dice changed by $-0.084$ ($-0.096$ to $-0.070$; Holm-adjusted $p<0.001$)
+and FP lesions rose by 11.7 per scan ($p=0.013$), while lesion recall stayed
+close to E1's ($-0.029$, $p=0.53$). E8, the fix selected by the pre-registered
+rule, improved on E2c, with lesion F1 $+0.086$ (0.049--0.126; $p=0.009$) and
+roughly half the FP lesions (62.9 vs 113.1 per scan). Its pooled recall of
+lesions $<20\,\mathrm{mm}^3$ barely changed (0.188 vs 0.150), however, and E8
+remained far below E1 (lesion F1 $-0.398$, $p<0.001$). The exploratory
+predicted-IoU filter had small effects ($+0.016$ lesion F1 for E2c, $+0.002$
+for E8).
+
+\begin{table}[t]
+\centering
+\caption{Cross-validation results on the 15 MSSEG training patients.
+Mean $\pm$ SD with patient-bootstrap 95\% CI; pooled recall $=$ detected /
+reference lesions. $\dagger$ E2a places its boxes from the reference: an
+upper bound on tracing, not a fair comparison (italic).}
+\label{tab:cv}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Metric & E1 nnU-Net & \textit{E2a$\dagger$} & E2b & E2c & E8 \\
+\midrule
+Dice & $0.767\pm0.082$ & \textit{$0.757\pm0.032$} & $0.683\pm0.073$ & $0.457\pm0.149$ & $0.513\pm0.152$ \\
+Lesion precision & $0.734\pm0.115$ & \textit{$0.791\pm0.145$} & $0.616\pm0.135$ & $0.193\pm0.152$ & $0.283\pm0.169$ \\
+Lesion recall & $0.687\pm0.183$ & \textit{$0.905\pm0.093$} & $0.659\pm0.194$ & $0.434\pm0.150$ & $0.502\pm0.182$ \\
+Lesion F1 & $0.693\pm0.133$ & \textit{$0.840\pm0.117$} & $0.619\pm0.147$ & $0.210\pm0.103$ & $0.296\pm0.127$ \\
+FP / scan & $8.3\pm4.8$ & \textit{$12.7\pm14.6$} & $20.0\pm16.4$ & $113.1\pm38.7$ & $62.9\pm25.4$ \\
+Recall $<20\,\mathrm{mm}^3$ & 0.474 & \textit{0.669} & 0.406 & 0.150 & 0.188 \\
+Recall $20$--$100\,\mathrm{mm}^3$ & 0.714 & \textit{0.964} & 0.698 & 0.349 & 0.440 \\
+Recall $\ge100\,\mathrm{mm}^3$ & 0.866 & \textit{0.994} & 0.866 & 0.669 & 0.657 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{image2.png}
+\caption{Lesion recall by lesion volume in cross-validation (pooled detected /
+reference lesions, cluster-bootstrap 95\% CIs; 133, 252 and 172 reference
+lesions). E2a uses reference boxes.}
+\label{fig:recall-cv}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{image3.png}
+\caption{False-positive lesions per scan in cross-validation, binned by each
+false-positive lesion's own volume (symmetric log axis). Most false positives
+of every model are $<20\,\mathrm{mm}^3$.}
+\label{fig:fp-cv}
+\end{figure}
+
+\subsection{Test sets}
+On the MSSEG in-distribution test set (29 scans with lesions), E1 reached a
+lesion F1 of 0.725 and Dice of 0.744 with 5.1 FP lesions per scan
+(Table~\ref{tab:test}, Figure~\ref{fig:recall-test}). The ordering of the
+MedSAM conditions matched CV. E2c's lesion F1 was 0.235, a difference from E1
+of $-0.490$ ($-0.537$ to $-0.443$); E8's was 0.376 ($-0.349$, $-0.405$ to
+$-0.292$) and E2b's 0.675 ($-0.050$, $-0.070$ to $-0.030$), all with
+Holm-adjusted $p<0.001$. E8 again improved on E2c, by $+0.140$ lesion F1 and
+42.8 fewer FP lesions per scan ($p<0.001$). E1 recalled 0.378 of lesions
+$<20\,\mathrm{mm}^3$, against 0.116 for E2c and 0.171 for E8. On the
+empty-consensus scan, E1, E2a and E2b predicted nothing, whereas E2c produced
+130 FP lesions and E8 47. Figure~\ref{fig:qual} shows a representative slice:
+E2c and E8 add many small false-positive fragments that E1 avoids.
+
+On the unseen GE scanner (8 scans), E1's lesion F1 was 0.648 and Dice 0.667,
+with 8.9 FP lesions per scan. Recall of lesions $<20\,\mathrm{mm}^3$ was low
+for every model except E2a (E1 4 of 30, E2c 4 of 30, E8 3 of 30, E2a 20 of
+30). The differences from E1 were large and in the same direction as
+in-distribution (E2c lesion F1 $-0.493$, E8 $-0.393$), but with 8 pairs no
+Holm-adjusted $p$ fell below 0.05 (smallest 0.086). On ISBI, E1's lesion F1
+was 0.649 against rater 1 and 0.616 against rater 2; E2c was lowest (0.079
+and 0.076) and E8 intermediate (0.261 and 0.225). With 5 patients no ISBI
+comparison could reach $p<0.05$, although the CIs of the lesion-F1
+differences from E1 excluded zero for E2c, E8 and E2b against both raters.
+
+\begin{table}[t]
+\centering
+\caption{Test-set results (5-fold ensembles; empty-consensus scan excluded).
+$\Delta=$ model $-$ E1; $p=$ two-sided Wilcoxon signed-rank test,
+Holm-adjusted. $\dagger$ E2a uses reference boxes (upper bound; italic).}
+\label{tab:test}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Test set & Model & F1 & Dice & FP & Rec.$<20$ & $\Delta$F1 & $p$ \\
+\midrule
+\multirow{5}{*}{\parbox{2.4cm}{MSSEG ID\\(29 scans)}}
+ & E1 & 0.725 & 0.744 & 5.1 & 0.378 & -- & -- \\
+ & \textit{E2a$\dagger$} & \textit{0.879} & \textit{0.776} & \textit{7.9} & \textit{0.663} & -- & -- \\
+ & E2b & 0.675 & 0.668 & 10.3 & 0.347 & $-0.050$ & $<0.001$ \\
+ & E2c & 0.235 & 0.485 & 78.8 & 0.116 & $-0.490$ & $<0.001$ \\
+ & E8 & 0.376 & 0.550 & 36.0 & 0.171 & $-0.349$ & $<0.001$ \\
+\midrule
+\multirow{5}{*}{\parbox{2.4cm}{MSSEG GE\\(8 scans)}}
+ & E1 & 0.648 & 0.667 & 8.9 & 0.133 & -- & -- \\
+ & \textit{E2a$\dagger$} & \textit{0.948} & \textit{0.793} & \textit{5.1} & \textit{0.667} & -- & -- \\
+ & E2b & 0.645 & 0.607 & 12.1 & 0.133 & $-0.003$ & 1.00 \\
+ & E2c & 0.154 & 0.299 & 71.1 & 0.133 & $-0.493$ & 0.086 \\
+ & E8 & 0.255 & 0.398 & 43.0 & 0.100 & $-0.393$ & 0.086 \\
+\midrule
+\multirow{5}{*}{\parbox{2.4cm}{ISBI rater~1\\(21 scans)}}
+ & E1 & 0.649 & 0.725 & 8.0 & 0.215 & -- & -- \\
+ & \textit{E2a$\dagger$} & \textit{0.833} & \textit{0.722} & \textit{8.0} & \textit{0.546} & -- & -- \\
+ & E2b & 0.557 & 0.644 & 19.2 & 0.146 & $-0.092$ & 0.69 \\
+ & E2c & 0.079 & 0.190 & 61.4 & 0.015 & $-0.571$ & 0.69 \\
+ & E8 & 0.261 & 0.400 & 38.0 & 0.123 & $-0.388$ & 0.69 \\
+\midrule
+\multirow{5}{*}{\parbox{2.4cm}{ISBI rater~2\\(21 scans)}}
+ & E1 & 0.616 & 0.690 & 7.1 & 0.254 & -- & -- \\
+ & \textit{E2a$\dagger$} & \textit{0.803} & \textit{0.703} & \textit{13.8} & \textit{0.473} & -- & -- \\
+ & E2b & 0.527 & 0.606 & 17.9 & 0.154 & $-0.089$ & 0.69 \\
+ & E2c & 0.076 & 0.168 & 61.2 & 0.006 & $-0.540$ & 0.69 \\
+ & E8 & 0.225 & 0.363 & 39.0 & 0.053 & $-0.391$ & 0.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{image4.png}
+\caption{Lesion recall by lesion volume on the test sets (5-fold ensembles),
+with 95\% CIs. ISBI CIs resample patients (21 scans of 5 patients). E2a uses
+reference boxes.}
+\label{fig:recall-test}
+\end{figure}
+
+\subsection{Segmentation quality}
+Among detected lesions, E1 also outlined better than every MedSAM condition
+without reference boxes. On the in-distribution test set, lesion-wise Dice was
+0.718 for E1 versus 0.480 for E2c, 0.541 for E8 and 0.621 for E2b, differences
+of $-0.238$, $-0.177$ and $-0.097$ (all Holm-adjusted $p<0.001$). Per-lesion
+HD95 differed significantly only for E2c ($+3.37\,\mathrm{mm}$; $p=0.004$),
+and whole-mask HD95 mainly tracked false positives (16.8\,mm for E1 vs
+26.2\,mm for E2c).
+
+Because E2a detects more of the harder lesions, we also compared E2a and E1
+on the lesions both detected (Figure~\ref{fig:shared}). In-distribution, E2a
+outlined these shared lesions less well in the $20$--$100\,\mathrm{mm}^3$ bin
+($-0.051$, $-0.081$ to $-0.020$; $p=0.019$) and similarly for
+$\ge100\,\mathrm{mm}^3$ ($+0.024$, CI including zero). On the GE scanner the
+direction reversed: E2a was better on shared $20$--$100\,\mathrm{mm}^3$ lesions
+($+0.076$, 0.057 to 0.095; $p=0.031$). On ISBI, all bins were close to zero,
+and in CV the in-distribution pattern held in direction but not significantly
+(overall $-0.037$, $-0.090$ to 0.021). Given correct boxes, MedSAM's outlines
+are therefore not uniformly worse than nnU-Net's: they were worse on
+in-distribution data and equal or better on the other scanners.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{image5.png}
+\caption{Lesion-wise Dice of E1 and E2a on lesions detected by both models,
+overall and by volume bin, for each test set (patient-bootstrap 95\% CIs; 851
+shared lesions in-distribution). This comparison was added after the results
+freeze.}
+\label{fig:shared}
+\end{figure}
+
+\subsection{Exploratory: MS-SAMLess (E7) and data scaling (E9)}
+MS-SAMLess performed between the MedSAM conditions and E1. On the
+in-distribution test set its lesion F1 was 0.513, against 0.725 for E1 and
+0.611 for its own HarDNet baseline; the differences were $-0.212$ from E1 and
+$-0.098$ from the baseline (both Holm-adjusted $p<0.001$), driven mainly by
+more FP lesions (24.6 vs 14.0 per scan). SAM's guidance during training
+therefore did not help in our adaptation. Training on 99 scans instead of
+12--15 (E9) left nnU-Net essentially unchanged in-distribution (lesion F1
+0.725~$\to$~0.726) and MedSAM E2c low (0.235~$\to$~0.256). It made the HarDNet
+Segmentor worse (0.611~$\to$~0.415; $p<0.001$), which under-segmented MSSEG
+scans (median predicted-to-reference volume ratio 0.36). These comparisons pit
+single E9 models against 5-fold ensembles and mix in a different annotation
+protocol, so they bound rather than measure the effect of more data.
+
+\subsection{Aim~3 / E6: lesion count and volume agreement}
+The draft report left automated count/volume agreement as future work. Aim~3
+fills that clinical gap without new training: score frozen masks with
+Pearson~$r$, Spearman~$\rho$, ICC(A,1), MAE, bias and Bland--Altman plots,
+including a punctate stratum (ESD~$<3\,\mathrm{mm}$, $\approx14.1\,\mathrm{mm}^3$).
+
+\textbf{Experts vs Consensus.} On MSSEG training ($n=105$ expert--case pairs)
+volume ICC is 0.954 while punctate-count ICC is 0.290 (mean Dice 0.734). On
+testing ($n=266$, including GE) volume ICC is 0.965 and punctate-count ICC is
+0.437 (mean Dice 0.702). On the GE hold-out alone ($n=56$) volume ICC remains
+0.979 while punctate-count ICC is 0.342. Experts~3 and~7 keep high volume ICC
+with collapsed punctate-count ICC and large positive count bias---they
+over-call small lesions without destroying total volume.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Split / quantity & Pearson $r$ & Spearman $\rho$ & MAE & Bias & ICC(A,1) \\
+\midrule
+Train count & 0.791 & 0.887 & 17.57 & $+13.74$ & 0.670 \\
+Train volume (mL) & 0.958 & 0.965 & 4.19 & $+1.27$ & \textbf{0.954} \\
+Train punctate count & 0.532 & 0.664 & 14.73 & $+9.82$ & \textbf{0.290} \\
+Test count & 0.872 & 0.933 & 13.38 & $+8.63$ & 0.838 \\
+Test volume (mL) & 0.970 & 0.969 & 2.53 & $+1.27$ & \textbf{0.965} \\
+Test punctate count & 0.555 & 0.685 & 12.59 & $+5.97$ & \textbf{0.437} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\includegraphics[width=0.48\textwidth]{train_bland_altman_count.png}
+\hfill
+\includegraphics[width=0.48\textwidth]{train_bland_altman_volume.png}\\[0.2em]
+{\scriptsize Bland--Altman: training experts vs Consensus (count, volume).}
+\end{center}
+
+\textbf{Frozen E1 bring-up (MSLesSeg, $n=3$).} Fold-0 validation masks from a
+short william nnU-Net 2D run (20 epochs, Dataset501) over-count sharply
+(count bias $+34$; punctate-count ICC $\approx0$) while volume ICC stays
+moderate ($\approx0.71$). Same qualitative failure mode as the noisier human
+raters: Dice/volume can look acceptable while laboratory counts do not.
+Tables live under \texttt{experiments/E6-biomarkers/}; a short standalone note
+is \texttt{proposal/aim3\_biomarkers\_report.pdf}.
+
+\section{Discussion}
+
+\subsection{Summary of results}
+nnU-Net was the best automatic method on every test set, but its errors were
+concentrated on small lesions: it found fewer than half of the lesions under
+$20\,\mathrm{mm}^3$, almost all misses had no predicted voxel at all, and
+two-thirds of its false positives were also small. Voxel-wise Dice (0.77 in
+CV) hides this, which supports lesion-level, size-stratified evaluation.
+
+MedSAM's main weakness was detection, not tracing. With oracle boxes, it
+recovered almost all medium and large lesions; with lesion-agnostic boxes, it
+missed most small lesions and produced about 60--115 false-positive lesions
+per scan in cross-validation, mostly fragments under $20\,\mathrm{mm}^3$ in
+tiles that contained no lesion (130 on the scan with no lesions at all). The
+pre-registered zoomed-tile fix halved the false positives but barely improved
+small-lesion recall, the problem it targeted. Using MedSAM to refine
+nnU-Net's detections made results worse: MedSAM draws a mask inside almost
+every box it receives, so it kept nnU-Net's false positives, added small
+fragments, and could not recover lesions that nnU-Net had missed. Tracing
+alone gave no consistent advantage: on lesions both models detected, MedSAM's
+outlines were worse than nnU-Net's in-distribution, better for medium lesions
+on the unseen GE scanner, and similar on ISBI.
+
+The exploratory experiments pointed in the same direction. The more a method
+relied on SAM-style decoding at inference, the worse it detected lesions:
+box-prompted MedSAM performed worst, MS-SAMLess (SAM used only in training)
+better, the same CNN without SAM guidance better still, and 3D nnU-Net best.
+About seven times more training data did not rescue MedSAM, left nnU-Net
+unchanged in-distribution, and degraded the 2D CNN, showing that adding data
+from another source and annotation protocol is not automatically beneficial.
+
+Aim~3 shows the clinical side of the same small-lesion story: volume agreement
+with Consensus can be excellent while punctate counts disagree---for both
+experts and a frozen bring-up model.
+
+\subsection{Comparison with previous work}
+Our findings agree with the MSSEG-2016 challenge, where small lesions and a
+scanner withheld from training were the hardest conditions for automated
+methods~\cite{commowick2018}; our nnU-Net found only 4 of 30 small GE lesions.
+They also agree with recent MS evaluations that found nnU-Net among the
+strongest models while every model struggled with small lesions, and that Dice
+alone hides lesion-level differences~\cite{basit2026a,basit2026b}. We extend
+these studies to foundation models, which they did not include.
+
+MedSAM's strong published results relied on boxes taken from the
+reference~\cite{ma2024}. Our oracle condition reproduces that strength,
+recovering about 90\% of lesions, but our lesion-agnostic conditions show what
+happens without that information. The MS-SAMLess study is consistent with this
+picture: in its own experiments, zero-shot SAM and MedSAM performed poorly on
+MS lesions, and a CNN without SAM came within two Dice points of the full
+method~\cite{proietto2026}. In our adaptation, SAM guidance made the model
+worse than its SAM-free baseline, and neither model reached nnU-Net, against
+which the original study did not compare. Our adaptation is not a reproduction
+of that paper: it differs in training data (12 MSSEG patients per fold rather
+than MSLesSeg), input channels and checkpoint selection.
+
+\textbf{Limitations.} Each CV fold had only 12 training patients, although
+small datasets are where pretrained foundation models should help most. The GE
+(8 scans) and ISBI (5 patients) comparisons are underpowered; their
+differences point in the same direction as in-distribution but do not survive
+correction. MedSAM was used in 2D with a frozen image encoder, and our box
+designs are one set of reasonable choices. Some analyses were added after the
+results freeze (the E2c loss correction, the predicted-IoU filter, the
+segmentation-quality metrics and the exploratory E7 and E9); we have labelled
+them as such and changed no earlier number. Aim~3's frozen-model arm currently
+covers only the MSLesSeg E1 bring-up ($n=3$); MedSAM and MSSEG-trained nnU-Net
+predictions remain open.
+
+\subsection{Future work}
+\begin{itemize}
+  \item 3D and fully fine-tuned foundation models (e.g., MedSAM2 or other 3D
+        variants, or an unfrozen encoder) to test whether 3D context and
+        adaptation to FLAIR lesion appearance close the detection gap.
+  \item A component that can reject boxes, such as a lesion-presence
+        classifier for each box. Our results suggest that MedSAM's inability
+        to output ``no lesion'' is its main failure in both E2b and E2c.
+  \item Hybrid pipelines in which a specialist detector finds lesions and a
+        foundation model outlines them only where it helps, motivated by
+        MedSAM's better outlines of medium lesions on the unseen GE scanner.
+  \item Interactive use, where a clinician marks lesions and MedSAM outlines
+        them, which is the setting our oracle condition approximates.
+  \item Data scaling with harmonised labels; extend Aim~3 count/volume tables
+        to MedSAM and MSSEG-trained model predictions on the GE hold-out.
+\end{itemize}
+
+\section{Conclusion}
+In our setting, a 2D MedSAM with a frozen encoder fine-tuned on 12 patients
+per fold, a medical foundation model was not competitive with nnU-Net for MS
+lesion segmentation on any test set. Its main failure was detection: without
+lesion locations it missed most small lesions and produced dozens of
+false-positive lesions per scan, and neither a pre-registered zoomed-tile fix
+nor about seven times more training data closed the gap. Using MedSAM to
+refine nnU-Net's detections made results worse because it could not reject
+false candidates. Given correct locations, MedSAM recovered most lesions, but
+its outlines were not consistently better than nnU-Net's: worse
+in-distribution, and equal or better on other scanners. For small, scattered
+lesions with labelled training data available, a specialist model remains the
+better choice; foundation models look more promising as interactive tools or
+as outliners paired with a dedicated detector. Separately, Aim~3 shows that
+lesion volume can agree with Consensus while punctate lesion count does not---a
+clinical measurement gap that Dice alone does not reveal.
+
+\section{Team member contributions}
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.4cm}p{12.2cm}@{}}
+\toprule
+Team member & Contributions (experiments, analysis and report sections) \\
+\midrule
+Aijing Lin &
+Team lead. Proposed the project topic and led the literature review that
+defined the study design: comparing nnU-Net with MedSAM under three box
+conditions to separate finding from tracing (Section~1). Obtained data access
+(MSSEG-2016, ISBI 2015, MSLesSeg) and explored the datasets, including scanner
+composition, lesion-size distribution and rater disagreement (Section~2.1).
+Set up the training environment on the lab RTX 4090 and ran all experiments:
+nnU-Net five-fold cross-validation (E1), the MedSAM conditions (E2a, E2b, E2c,
+E8), test-set evaluation, and the exploratory MS-SAMLess (E7) and data-scaling
+(E9) experiments (Sections~2.2--3.5). Wrote the proposal and midpoint report,
+assembled the final report, and wrote the Introduction, Discussion and
+Conclusion. \\
+\midrule
+Yi Cheng & [to be filled] \\
+\midrule
+Xuyang Wang & [to be filled] \\
+\midrule
+Minghui Zhang & [to be filled] \\
+\midrule
+William Wang &
+Owned Aim~3 / E6 (lesion count and volume agreement), which the draft report
+left as future work. Obtained MSSEG-2016 Training and Testing from Shanoir,
+unpacked the releases, and converted exams to nnU-Net
+\texttt{Dataset502}/\texttt{Dataset503} layout (local data only). Implemented
+the shared clinical metric stack
+(\texttt{src/msbench/metrics/\{agreement,biomarkers,geometry\}.py}) and the
+batch scorer \texttt{scripts/score\_biomarkers.py}; built expert--Consensus
+and frozen-prediction pair lists. Ran E6 on train ($n=105$) and test
+($n=266$, including the GE Discovery hold-out), plus frozen E1 fold-0
+validation masks from a william MSLesSeg bring-up ($n=3$). Produced agreement
+tables, Bland--Altman figures, \texttt{experiments/E6-biomarkers/RESULTS.md},
+the Aim~3 progress note, and Section~3.6 of this report. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{99}
+\bibitem{walton2020}
+Walton C, et al. Rising prevalence of multiple sclerosis worldwide: insights
+from the Atlas of MS, third edition. \textit{Mult Scler.} 2020;26(14):1816--1821.
+\bibitem{reich2018}
+Reich DS, Lucchinetti CF, Calabresi PA. Multiple sclerosis.
+\textit{N Engl J Med.} 2018;378(2):169--180.
+\bibitem{thompson2018}
+Thompson AJ, et al. Diagnosis of multiple sclerosis: 2017 revisions of the
+McDonald criteria. \textit{Lancet Neurol.} 2018;17(2):162--173.
+\bibitem{wattjes2021}
+Wattjes MP, et al. 2021 MAGNIMS--CMSC--NAIMS consensus recommendations on the
+use of MRI in patients with multiple sclerosis.
+\textit{Lancet Neurol.} 2021;20(8):653--670.
+\bibitem{commowick2018}
+Commowick O, et al. Objective evaluation of multiple sclerosis lesion
+segmentation using a data management and processing infrastructure.
+\textit{Sci Rep.} 2018;8:13650.
+\bibitem{commowick2021}
+Commowick O, et al. Multiple sclerosis lesions segmentation from multiple
+experts: the MICCAI 2016 challenge dataset. \textit{NeuroImage.} 2021;244:118589.
+\bibitem{carass2017}
+Carass A, et al. Longitudinal multiple sclerosis lesion segmentation: resource
+and challenge. \textit{NeuroImage.} 2017;148:77--102.
+\bibitem{guarnera2025}
+Guarnera F, et al. MSLesSeg: baseline and benchmarking of a new multiple
+sclerosis lesion segmentation dataset. \textit{Sci Data.} 2025;12.
+\bibitem{isensee2021}
+Isensee F, et al. nnU-Net: a self-configuring method for deep learning-based
+biomedical image segmentation. \textit{Nat Methods.} 2021;18:203--211.
+\bibitem{kirillov2023}
+Kirillov A, et al. Segment Anything. In: \textit{Proc.\ ICCV}; 2023.
+\bibitem{ma2024}
+Ma J, et al. Segment anything in medical images. \textit{Nat Commun.} 2024;15:654.
+\bibitem{proietto2026}
+Proietto Salanitri F, et al. SAM-guided prompt learning for multiple sclerosis
+lesion segmentation. \textit{Pattern Recognit Lett.} 2026;199:205--211.
+\bibitem{basit2026a}
+Basit A, Hassan N, Shafique M. Beyond Dice: clinically structured bias analysis
+of multiple sclerosis lesion segmentation models.
+\textit{Proc.\ Mach.\ Learn.\ Res.} 2026;340.
+\bibitem{basit2026b}
+Basit A, Rashid A, Hanif MA, Shafique M. Rethinking evaluation of multiple
+sclerosis (MS) lesion segmentation models. arXiv:2605.09666; 2026.
+\bibitem{anima}
+Anima: open-source medical image processing toolbox (Inria, Empenn team),
+including animaSegPerfAnalyzer.
+\url{https://github.com/Inria-Empenn/Anima-Public}
+\bibitem{chao2019}
+Chao P, et al. HarDNet: a low memory traffic network. In: \textit{Proc.\ ICCV}; 2019.
+\end{thebibliography}
+
+\end{document}

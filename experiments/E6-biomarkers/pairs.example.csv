@@ -1,0 +1,4 @@
+case_id,cohort,reference,prediction
+msseg_01,msseg_id,/path/to/gt/msseg_01_mask.nii.gz,/path/to/pred/nnunet/msseg_01.nii.gz
+msseg_02,msseg_id,/path/to/gt/msseg_02_mask.nii.gz,/path/to/pred/nnunet/msseg_02.nii.gz
+msseg_ge_01,msseg_ge,/path/to/gt/msseg_ge_01_mask.nii.gz,/path/to/pred/nnunet/msseg_ge_01.nii.gz

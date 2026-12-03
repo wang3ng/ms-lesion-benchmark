@@ -1,0 +1,176 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{times}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\title{Aim~3 Progress Report:\\Lesion Count and Volume Agreement}
+\author{William Wang\\Computer Vision Project --- MS Lesion Benchmark}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Author contribution}
+I (William Wang) own Aim~3 in the group project: lesion count and volume
+agreement against the MSSEG-2016 consensus, including the punctate (ESD
+$<3\,\mathrm{mm}$) split. Concretely I:
+\begin{itemize}
+  \item Obtained MSSEG-2016 Training and Testing from Shanoir, unpacked the
+        releases, and converted them to nnU-Net \texttt{Dataset502}/
+        \texttt{Dataset503} layout (local only; not in git).
+  \item Implemented the shared clinical metric stack
+        (\texttt{agreement}, \texttt{biomarkers}, \texttt{geometry}) and the
+        batch scorer \texttt{scripts/score\_biomarkers.py}.
+  \item Built expert--Consensus and frozen-prediction pair lists; ran E6 on
+        train ($n=105$) and test ($n=266$, including the GE hold-out), plus
+        the frozen E1 fold-0 validation masks from the william bring-up
+        ($n=3$).
+  \item Produced the tables, Bland--Altman figures, \texttt{RESULTS.md}, and
+        this report. I also ran the E1 nnU-Net 2D bring-up on william that
+        supplies those frozen masks.
+\end{itemize}
+Group members own the other aims (e.g.\ MedSAM / full MSSEG training); those
+remain listed under ``Still open'' where they feed Aim~3.
+
+\section{Goal}
+The group write-up left lesion count and volume agreement as future work.
+Aim~3 asks whether automatic (or human) masks reproduce the laboratory
+quantities that matter clinically---lesion count and total lesion volume---against
+the MSSEG-2016 LOP-STAPLE consensus, with Pearson/Spearman correlation,
+ICC(A,1), MAE, bias, and Bland--Altman limits of agreement, stratified by
+punctate lesions (equivalent-sphere diameter $<3\,\mathrm{mm}$).
+
+This is an analysis-only aim: \textbf{no new training}. Frozen E1 validation
+masks and the seven MSSEG expert outlines are scored with one metric stack
+(\texttt{scripts/score\_biomarkers.py}).
+
+\section{Data and methods}
+\begin{itemize}
+  \item \textbf{MSSEG-2016} (Shanoir): 15 training and 38 testing exams with
+        Consensus and seven manual segmentations. Test includes the eight
+        GE Discovery hold-out cases.
+  \item \textbf{Punctate rule:} ESD $<3\,\mathrm{mm}$ ($\approx 14.1\,\mathrm{mm}^3$).
+  \item \textbf{Human arm:} each expert mask vs Consensus (train $15\times7=105$;
+        test $38\times7=266$).
+  \item \textbf{Model arm (E1):} nnU-Net 2D bring-up on MSLesSeg
+        (\texttt{Dataset501}, 20 epochs, fold~0 validation), three cases only.
+\end{itemize}
+
+\section{Headline result}
+Lesion \textbf{volume} agrees with Consensus; \textbf{punctate count} does not.
+The same masks can look fine on volume (and often on Dice) while laboratory
+counts---especially small lesions---disagree. That gap is exactly what Aim~3
+was meant to surface.
+
+\section{Experts vs Consensus}
+
+\subsection{Training ($n=105$)}
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Quantity & Pearson $r$ & Spearman $\rho$ & MAE & Bias & ICC(A,1) \\
+\midrule
+count & 0.791 & 0.887 & 17.57 & $+13.74$ & 0.670 \\
+volume (mL) & 0.958 & 0.965 & 4.19 & $+1.27$ & \textbf{0.954} \\
+punctate count & 0.532 & 0.664 & 14.73 & $+9.82$ & \textbf{0.290} \\
+punctate volume (mL) & 0.529 & 0.630 & 0.062 & $+0.030$ & 0.385 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Bias $=$ expert $-$ consensus. Mean Dice across pairs: $0.734$.
+
+Experts~3 and~7 keep high volume ICC ($0.97$ / $0.91$) while punctate-count
+ICC collapses ($0.27$ / $0.21$) with large positive count bias---they over-split
+or over-call small lesions without destroying total volume.
+
+\begin{center}
+\includegraphics[width=0.48\textwidth]{../experiments/E6-biomarkers/figures/train_bland_altman_count.png}
+\hfill
+\includegraphics[width=0.48\textwidth]{../experiments/E6-biomarkers/figures/train_bland_altman_volume.png}\\[0.3em]
+{\small Bland--Altman: training experts vs Consensus (count, volume).}
+\end{center}
+
+\subsection{Testing ($n=266$), including GE}
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Quantity & Pearson $r$ & Spearman $\rho$ & MAE & Bias & ICC(A,1) \\
+\midrule
+count & 0.872 & 0.933 & 13.38 & $+8.63$ & 0.838 \\
+volume (mL) & 0.970 & 0.969 & 2.53 & $+1.27$ & \textbf{0.965} \\
+punctate count & 0.555 & 0.685 & 12.59 & $+5.97$ & \textbf{0.437} \\
+punctate volume (mL) & 0.713 & 0.714 & 0.054 & $+0.015$ & 0.666 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Mean Dice: $0.702$. Seven pairs have empty Consensus
+(\texttt{Center\_07/Patient\_08}).
+
+\begin{center}
+\includegraphics[width=0.48\textwidth]{../experiments/E6-biomarkers/figures/test_bland_altman_count.png}
+\hfill
+\includegraphics[width=0.48\textwidth]{../experiments/E6-biomarkers/figures/test_bland_altman_volume.png}\\[0.3em]
+{\small Bland--Altman: testing experts vs Consensus (count, volume).}
+\end{center}
+
+\subsection{GE Discovery hold-out (test, $n=56$ expert--case pairs)}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Scanner & Vol ICC & Count ICC & Punctate-count ICC \\
+\midrule
+GE Discovery 3T & \textbf{0.979} & 0.818 & \textbf{0.342} \\
+Siemens Verio 3T & 0.948 & 0.784 & 0.362 \\
+Siemens Aera 1.5T & 0.867 & 0.849 & 0.506 \\
+Philips Ingenia 3T & 0.936 & 0.838 & 0.372 \\
+\bottomrule
+\end{tabular}
+\end{center}
+On the unseen GE scanner, volume agreement among experts vs Consensus remains
+excellent; punctate count remains the weak quantity.
+
+\section{Frozen E1 nnU-Net (MSLesSeg, $n=3$)}
+Fold-0 validation cases from the william bring-up (20 epochs, 2D). Correlations
+at $n=3$ are unstable; the table is a clinical sanity check, not a final claim.
+
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+Case & Dice & ref\# & pred\# & ref mL & pred mL & punct.\ ref$\to$pred \\
+\midrule
+mslesseg\_001 & 0.824 & 13 & 53 & 15.46 & 20.10 & $3\to35$ \\
+mslesseg\_004 & 0.661 & 36 & 61 & 34.88 & 18.71 & $10\to26$ \\
+mslesseg\_009 & 0.282 & 11 & 48 & 1.69 & 3.82 & $1\to22$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Pooled: volume ICC $\approx0.71$ with mild volume bias; count bias $+34$ lesions
+and punctate-count ICC $\approx0$. E1 \textbf{over-counts}, especially punctate
+lesions---the same qualitative failure mode as the noisier expert raters.
+
+\section{Artifacts}
+\begin{itemize}
+  \item Metric code: \texttt{src/msbench/metrics/\{agreement,biomarkers,geometry\}.py}
+  \item Scorer: \texttt{scripts/score\_biomarkers.py}
+  \item Tables: \texttt{experiments/E6-biomarkers/tables/}
+  \item Narrative: \texttt{experiments/E6-biomarkers/RESULTS.md}
+\end{itemize}
+
+\section{Still open}
+\begin{itemize}
+  \item E2a MedSAM predictions (not yet trained/exported).
+  \item MSSEG-trained nnU-Net preds on Dataset503 (including GE) for a
+        scanner-matched model clinical table.
+\end{itemize}
+
+Aim~3 as scoped for the human reference table and a frozen-E1 bring-up score
+is complete. The open items are model-coverage extensions, not blockers for
+the count/volume agreement methodology.
+
+\end{document}
