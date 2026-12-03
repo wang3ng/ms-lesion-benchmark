@@ -39,6 +39,8 @@ data/nnUNet_results/
 *.nrrd
 
 # Training artifacts
+logs/
+nnunet/
 checkpoints/
 wandb/
 *.pt
@@ -50,6 +52,43 @@ wandb/
 results/**
 !results/.gitkeep
 !results/README.md
+# Midpoint report (summary stats and training curves only; no images or masks).
+!results/midpoint/
+!results/midpoint/**
+# E1 cross-validation report: markdown, figures, aggregate tables. Predictions,
+# per-lesion lists, fold CSVs and test predictions stay local.
+!results/E1/
+!results/E1/cv_summary.md
+!results/E1/figures/
+!results/E1/figures/**
+!results/E1/tables/
+!results/E1/tables/**
+# E2 comparison report (same rule: markdown, figures, aggregate tables only)
+!results/E2/
+!results/E2/cv_summary.md
+!results/E2/figures/
+!results/E2/figures/**
+!results/E2/tables/
+!results/E2/tables/**
+!results/test/
+!results/test/summary.md
+!results/test/figures/
+!results/test/figures/**
+!results/test/tables/
+!results/test/tables/**
+!results/E7/
+!results/E7/summary.md
+!results/E7/figures/
+!results/E7/figures/**
+!results/E7/tables/
+!results/E7/tables/**
+!results/E9/
+!results/E9/summary.md
+!results/E9/training_set.json
+!results/E9/figures/
+!results/E9/figures/**
+!results/E9/tables/
+!results/E9/tables/**
 experiments/**/out/
 experiments/**/out_*/
 experiments/**/_batches/
@@ -72,3 +111,6 @@ proposal/_gen_final_report.py
 
 # Notebook scratch
 .ipynb_checkpoints/
+
+# Third-party code (cloned; upstream commit recorded in experiments/E7/README.md)
+third_party/
