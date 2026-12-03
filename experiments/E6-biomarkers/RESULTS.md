@@ -6,8 +6,8 @@
 | --- | --- |
 | Experts vs Consensus — **Training** (15×7=105) | **Done** |
 | Experts vs Consensus — **Testing** (38×7=266), incl. **8 GE** | **Done** |
-| Frozen E1 nnU-Net (MSLesSeg fold-0 val, **n=3**) | **Done** — pulled from william |
-| E2a MedSAM preds | **Not started** |
+| Bring-up 2D nnU-Net (MSLesSeg fold-0 val, **n=3**; not the report's E1) | **Done** — pulled from william |
+| Frozen test predictions: E1, E2a, E2b, E2c, E8 on MSSEG ID, GE, ISBI | **Done** — `scripts/e6_frozen_agreement.py` |
 
 ## Headline
 
@@ -70,11 +70,13 @@ On GE, volume agreement among experts vs Consensus remains excellent; punctate c
 - `out_experts_test_by_rater/`, `out_experts_test_by_scanner/`
 - Bland–Altman PNGs under the `*_by_rater` dirs
 
-## Frozen E1 nnU-Net (MSLesSeg small, fold 0 val)
+## Bring-up 2D nnU-Net (MSLesSeg small, fold 0 val) — not the report's E1
 
 Source: william `Dataset501_MSLesSegSmall` / `nnUNetTrainer_20epochs` / fold_0 validation
 preds vs `labelsTr`. Cases: `mslesseg_001`, `_004`, `_009` only (**n=3** — correlations
-are unstable; treat as a bring-up clinical table, not a final claim).
+are unstable; treat as a bring-up clinical table, not a final claim). This is the
+20-epoch 2D bring-up model, not the 3D 5-fold E1 of the final report; for that model,
+see the frozen test predictions below.
 
 | Case | Dice | ref_count | pred_count | ref_vol_mL | pred_vol_mL | ref_punct | pred_punct |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -91,11 +93,30 @@ Pooled agreement (`out_nnunet_e1/agreement_summary.csv`):
 | punctate_count | ≈0 | 23.0 | **+23.0** | ≈0 |
 | punctate_volume_ml | 0.22 | 0.077 | +0.077 | 0.07 |
 
-Same story as the expert table, sharper: E1 **over-counts** (esp. punctate) while volume
-ICC is moderate. Artifacts: `pairs_nnunet_e1.csv`, `out_nnunet_e1/`, preds under
-`data/predictions/nnunet_e1_mslesseg/`.
+Same story as the expert table, sharper: the bring-up model **over-counts** (esp. punctate)
+while volume ICC is moderate. The 3D 5-fold E1 does the opposite on MSSEG (count bias
+−10.0 in-distribution), so this table should not be read as E1's behaviour. Artifacts:
+`pairs_nnunet_e1.csv`, `out_nnunet_e1/`, preds under `data/predictions/nnunet_e1_mslesseg/`.
 
-### Still open
+## Frozen test predictions (E1, E2a, E2b, E2c, E8)
 
-- E2a MedSAM preds
-- MSSEG-trained model preds on Dataset503 (GE hold-out) — needs train/predict on william or a ≥12 GB GPU
+`python scripts/e6_frozen_agreement.py` reads the per-scan tables of `scripts/score_test.py`
+(`results/test/tables/cases_<model>_<set>.csv`), so it uses the report's lesion rule (Anima
+port, 6-connected, > 3 mm³) rather than the 26-connected rule above, and counts small lesions
+with the < 20 mm³ bin rather than ESD < 3 mm. The empty-consensus MSSEG scan is left out. ICC
+CIs resample patients (ISBI: 21 scans from 5 patients). Full output, with Pearson, Spearman,
+MAE, bias and CIs for ISBI too: `results/test/tables/agreement_icc.csv`.
+
+ICC(A,1):
+
+| Model | ID count | ID volume | ID small count | GE count | GE volume | GE small count |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E1 nnU-Net | 0.848 | 0.951 | 0.794 | 0.901 | 0.940 | 0.592 |
+| E2a oracle boxes (upper bound) | 0.984 | 0.982 | 0.849 | 0.896 | 0.956 | 0.399 |
+| E2b E1 boxes | 0.876 | 0.937 | 0.799 | 0.980 | 0.875 | 0.439 |
+| E2c brain box + tiles | 0.113 | 0.815 | 0.006 | 0.314 | 0.390 | 0.035 |
+| E8 zoomed tiles | 0.602 | 0.759 | 0.292 | 0.452 | 0.448 | 0.046 |
+
+MedSAM without lesion locations (E2c) keeps a volume ICC of 0.815 in-distribution while its
+count ICC is 0.113 and its small-count ICC 0.006 (+58.4 small lesions per scan): its false
+positives are small fragments that barely change volume.
