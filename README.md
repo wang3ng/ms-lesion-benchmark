@@ -274,8 +274,8 @@ and the final report / presentation drafts are in the repo.
   ([`scripts/e6_frozen_agreement.py`](scripts/e6_frozen_agreement.py) →
   [`results/test/tables/agreement_icc.csv`](results/test/tables/agreement_icc.csv);
   report §3.6 Table 4).
-- **Still open (teammates):** contribution rows for Xuyang Wang and Minghui
-  Zhang in the final report.
+- **Still open (teammates):** contribution row for Minghui Zhang in the final
+  report.
 
 ## References
 
