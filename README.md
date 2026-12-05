@@ -255,23 +255,27 @@ into this repo.
 
 ## Status
 
-- **E1 bring-up (william):** MSLesSeg, 12 cases, nnU-Net 2D, 20 epochs, mean
-  val Dice 0.589 —
-  [`experiments/E1-nnunet-mslesseg-small/`](experiments/E1-nnunet-mslesseg-small/).
-- **MSSEG-2016 on disk:** train (15) + test (38, incl.\ 8 GE) converted to
-  `Dataset502` / `Dataset503` (local; not in git).
-- **Aim 3 / E6 (done for the scoped analysis):** expert vs Consensus
-  count/volume/punctate agreement on train ($n=105$) and test ($n=266$,
-  incl.\ GE). Volume ICC stays high ($\approx0.95$–$0.97$); punctate-count ICC
-  does not ($\approx0.29$–$0.44$).
-  See [`proposal/aim3_biomarkers_report.pdf`](proposal/aim3_biomarkers_report.pdf)
-  and [`experiments/E6-biomarkers/`](experiments/E6-biomarkers/).
-- **Aim 3 / E6 on the frozen test predictions:** count, volume and
-  <20 mm³-count ICC for E1, E2a, E2b, E2c and E8 on MSSEG in-distribution, GE
-  and ISBI, from the per-scan test tables
+Experiments are frozen on `main`. E1–E2/E8 test ensembles, exploratory E7/E9,
+and the final report / presentation drafts are in the repo.
+
+- **Final report:** [`proposal/final_report.pdf`](proposal/final_report.pdf)
+  ([TeX](proposal/final_report.tex)); presentation draft under
+  [`presentation/`](presentation/).
+- **Test + exploratory results:** [`results/test/`](results/test/),
+  [`results/E1/`](results/E1/), [`results/E2/`](results/E2/),
+  [`results/E7/`](results/E7/), [`results/E9/`](results/E9/).
+- **Aim 3 / E6 — experts vs Consensus:** train ($n=105$) and test ($n=266$,
+  incl.\ GE). Volume ICC $\approx0.95$–$0.97$; punctate-count ICC
+  $\approx0.29$–$0.44$. See
+  [`experiments/E6-biomarkers/`](experiments/E6-biomarkers/) and
+  [`proposal/aim3_biomarkers_report.pdf`](proposal/aim3_biomarkers_report.pdf).
+- **Aim 3 / E6 — frozen model preds:** count / volume / $<20\,\mathrm{mm}^3$
+  count ICC for E1, E2a, E2b, E2c, E8 on MSSEG ID, GE, ISBI
   ([`scripts/e6_frozen_agreement.py`](scripts/e6_frozen_agreement.py) →
   [`results/test/tables/agreement_icc.csv`](results/test/tables/agreement_icc.csv);
-  report Section 3.6, Table 4).
+  report §3.6 Table 4).
+- **Still open (teammates):** contribution rows for Xuyang Wang and Minghui
+  Zhang in the final report.
 
 ## References
 

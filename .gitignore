@@ -95,6 +95,7 @@ experiments/**/_batches/
 experiments/**/_smoke/
 experiments/**/*.log
 experiments/**/score_*.log
+experiments/**/score_*.txt
 !experiments/**/RESULTS.md
 !experiments/**/README.md
 !experiments/**/tables/

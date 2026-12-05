@@ -741,11 +741,11 @@ unpacked the releases, and converted exams to nnU-Net
 the shared clinical metric stack
 (\texttt{src/msbench/metrics/\{agreement,biomarkers,geometry\}.py}) and the
 batch scorer \texttt{scripts/score\_biomarkers.py}; built expert--Consensus
-and frozen-prediction pair lists. Ran E6 on train ($n=105$) and test
-($n=266$, including the GE Discovery hold-out), plus frozen E1 fold-0
-validation masks from a william MSLesSeg bring-up ($n=3$). Produced agreement
-tables, Bland--Altman figures, \texttt{experiments/E6-biomarkers/RESULTS.md},
-the Aim~3 progress note, and Section~3.6 of this report. \\
+pair lists; ran E6 on train ($n=105$) and test ($n=266$, including the GE
+Discovery hold-out). Produced the expert-arm agreement tables, Bland--Altman
+figures, \texttt{experiments/E6-biomarkers/RESULTS.md}, the Aim~3 progress
+note, and the expert half of Section~3.6 (the frozen-model arm and Table~4
+were added later; see Yi Cheng). \\
 \bottomrule
 \end{tabular}
 \end{center}
