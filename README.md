@@ -259,8 +259,9 @@ Experiments are frozen on `main`. E1–E2/E8 test ensembles, exploratory E7/E9,
 and the final report / presentation drafts are in the repo.
 
 - **Final report:** [`proposal/final_report.pdf`](proposal/final_report.pdf)
-  ([TeX](proposal/final_report.tex)); presentation draft under
-  [`presentation/`](presentation/).
+  ([TeX](proposal/final_report.tex)); presentation under
+  [`presentation/`](presentation/) (Aim~3 slide + ICC figure from
+  [`experiments/E6-biomarkers/figures/aim3_icc_e1_e2c_e8.png`](experiments/E6-biomarkers/figures/aim3_icc_e1_e2c_e8.png)).
 - **Test + exploratory results:** [`results/test/`](results/test/),
   [`results/E1/`](results/E1/), [`results/E2/`](results/E2/),
   [`results/E7/`](results/E7/), [`results/E9/`](results/E9/).

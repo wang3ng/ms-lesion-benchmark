@@ -578,7 +578,19 @@ E8 zoomed tiles & 0.602 & 0.759 & 0.292 & 0.452 & 0.448 & 0.046 \\
 
 Volume therefore hides the same failures that Dice hides: judged on volume
 alone, E2c looks usable in-distribution, but its counts show it cannot be
-used to count lesions. An earlier check of a 20-epoch 2D nnU-Net bring-up on
+used to count lesions
+(Figure~\ref{fig:aim3-icc}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../experiments/E6-biomarkers/figures/aim3_icc_e1_e2c_e8.png}
+\caption{Aim~3 on MSSEG in-distribution frozen predictions: ICC(A,1) for
+lesion count, total volume and small-lesion count ($<20\,\mathrm{mm}^3$).
+E2c keeps a usable volume ICC while its small-count ICC collapses.}
+\label{fig:aim3-icc}
+\end{figure}
+
+An earlier check of a 20-epoch 2D nnU-Net bring-up on
 three MSLesSeg validation cases, which is not the E1 model above, is kept in
 \nolinkurl{experiments/E6-biomarkers/RESULTS.md}. Expert tables are under
 \nolinkurl{experiments/E6-biomarkers/}, and a short standalone note is

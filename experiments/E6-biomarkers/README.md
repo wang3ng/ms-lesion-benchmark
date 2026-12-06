@@ -38,7 +38,33 @@ See [`RESULTS.md`](RESULTS.md).
 - Frozen test predictions of E1, E2a, E2b, E2c and E8 (MSSEG ID, GE, ISBI) scored by
   `scripts/e6_frozen_agreement.py` → `results/test/tables/agreement_icc.csv`.
 
-## Run
+## How to cite / reproduce
+
+Submission copies:
+
+- Group report: [`proposal/final_report.pdf`](../../proposal/final_report.pdf)
+  (Aim~3 is §3.6 / Table 4).
+- Short Aim~3 note: [`proposal/aim3_biomarkers_report.pdf`](../../proposal/aim3_biomarkers_report.pdf).
+- Talk figure: [`figures/aim3_icc_e1_e2c_e8.png`](figures/aim3_icc_e1_e2c_e8.png)
+  (regenerate with `python scripts/make_aim3_presentation_assets.py`).
+
+Two scorers, two small-lesion definitions (do not mix them):
+
+| Arm | Script | Lesion rule | Small-lesion rule | Tables |
+| --- | --- | --- | --- | --- |
+| Experts / bring-up masks | `scripts/score_biomarkers.py` | 26-connected | ESD &lt; 3 mm | `tables/`, BA figures |
+| Frozen model test preds | `scripts/e6_frozen_agreement.py` | Anima port (6-connected, &gt; 3 mm³) | &lt; 20 mm³ bin | `results/test/tables/agreement_icc.csv` |
+
+Frozen-model arm needs the already-scored per-scan CSVs from
+`scripts/score_test.py` under `results/test/tables/cases_*.csv` (committed).
+It does not re-read NIfTIs.
+
+```bash
+python scripts/e6_frozen_agreement.py
+# → results/test/tables/agreement_icc.csv
+```
+
+## Run (expert / NIfTI arm)
 
 Prefer the project venv (NumPy &lt; 2):
 
@@ -56,7 +82,7 @@ Outputs under `--out`:
 - `bland_altman_count.png`, `bland_altman_volume.png`
 - `run_meta.json`
 
-## Locked constants
+## Locked constants (expert / NIfTI arm)
 
 - Connectivity: 26-connected components
 - Punctate: ESD < 3 mm
