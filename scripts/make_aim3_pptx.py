@@ -1,4 +1,4 @@
-"""Build a standalone Aim 3 PowerPoint for Xuyang Wang."""
+"""Build a standalone Aim 3 PowerPoint with team names and speaker notes."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,13 +12,13 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "presentation" / "Aim3_Count_Volume_Agreement.pptx"
 FIG = ROOT / "experiments" / "E6-biomarkers" / "figures"
+TEAM = "Aijing Lin · Yi Cheng · Xuyang Wang · Minghui Zhang"
 NAVY = RGBColor(0x1F, 0x4E, 0x79)
 INK = RGBColor(0x1A, 0x1A, 0x1A)
 MUTED = RGBColor(0x55, 0x55, 0x55)
 ACCENT = RGBColor(0xC4, 0x5C, 0x26)
 GREEN = RGBColor(0x5B, 0x7C, 0x5A)
 LIGHT = RGBColor(0xF4, 0xF6, 0xF8)
-WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 
 
 def _blank(prs: Presentation):
@@ -60,15 +60,24 @@ def _bullets(slide, left, top, width, height, lines, *, size=18, color=INK):
     return box
 
 
+def _notes(slide, text: str) -> None:
+    ns = slide.notes_slide
+    tf = ns.notes_text_frame
+    tf.clear()
+    p = tf.paragraphs[0]
+    p.text = text.strip()
+    p.font.size = Pt(12)
+
+
 def _footer(slide, n, total=8):
     _text(
         slide,
         Inches(0.5),
         Inches(7.1),
-        Inches(12),
+        Inches(12.3),
         Inches(0.3),
-        f"Aim 3 · MS Lesion Benchmark · Xuyang Wang · {n}/{total}",
-        size=11,
+        f"Aim 3 · MS Lesion Benchmark · {TEAM} · {n}/{total}",
+        size=10,
         color=MUTED,
     )
 
@@ -76,16 +85,26 @@ def _footer(slide, n, total=8):
 def slide_title(prs):
     s = _blank(prs)
     _rect(s, 0, 0, prs.slide_width, Inches(0.18), NAVY)
-    _rect(s, 0, Inches(2.1), prs.slide_width, Inches(2.7), LIGHT)
-    _text(s, Inches(0.7), Inches(2.3), Inches(12), Inches(0.9),
+    _rect(s, 0, Inches(1.9), prs.slide_width, Inches(3.2), LIGHT)
+    _text(s, Inches(0.7), Inches(2.1), Inches(12), Inches(0.9),
           "Aim 3: Lesion Count and Volume Agreement", size=34, bold=True, color=NAVY)
-    _text(s, Inches(0.7), Inches(3.2), Inches(12), Inches(0.5),
+    _text(s, Inches(0.7), Inches(3.0), Inches(12), Inches(0.5),
           "Do automatic (and expert) masks reproduce the clinical numbers?", size=20, color=MUTED)
-    _text(s, Inches(0.7), Inches(4.0), Inches(12), Inches(0.4),
-          "Xuyang Wang  ·  Computer Vision Project  ·  MS Lesion Benchmark", size=16, color=INK)
-    _text(s, Inches(0.7), Inches(4.5), Inches(12), Inches(0.35),
-          "December 2026", size=14, color=MUTED)
+    _text(s, Inches(0.7), Inches(3.7), Inches(12), Inches(0.4),
+          TEAM, size=16, bold=True, color=INK)
+    _text(s, Inches(0.7), Inches(4.2), Inches(12), Inches(0.35),
+          "Computer Vision Project  ·  MS Lesion Benchmark  ·  December 2026", size=14, color=MUTED)
+    _text(s, Inches(0.7), Inches(4.65), Inches(12), Inches(0.3),
+          "Presented by Xuyang Wang (Aim 3 / E6)", size=13, color=ACCENT)
     _footer(s, 1)
+    _notes(
+        s,
+        "Hello — I'm Xuyang Wang. This Aim 3 talk is part of our group project with "
+        "Aijing Lin, Yi Cheng, and Minghui Zhang. The group compared nnU-Net with MedSAM "
+        "for MS lesion segmentation. My piece is whether the masks still reproduce the "
+        "clinical quantities: lesion count and total lesion volume. Spoiler: volume can "
+        "look fine while counts — especially small lesions — fall apart.",
+    )
 
 
 def slide_why(prs):
@@ -109,6 +128,14 @@ def slide_why(prs):
         size=20,
     )
     _footer(s, 2)
+    _notes(
+        s,
+        "Aijing's main experiments already showed MedSAM's bottleneck is finding lesions, "
+        "not tracing them. Clinicians, though, care about counts and volumes. Dice can stay "
+        "high if one big lesion is outlined well. Aim 3 fills the gap the draft report left "
+        "as future work: take the frozen masks and ask whether laboratory counts and volumes "
+        "agree. No new training — analysis only.",
+    )
 
 
 def slide_methods(prs):
@@ -117,7 +144,6 @@ def slide_methods(prs):
     _text(s, Inches(0.6), Inches(0.35), Inches(12), Inches(0.5),
           "Two arms, one metric stack", size=28, bold=True, color=NAVY)
 
-    # cards
     for left, title, body, accent in [
         (
             Inches(0.5),
@@ -145,6 +171,16 @@ def slide_methods(prs):
         _text(s, left + Inches(0.2), Inches(2.15), Inches(3.4), Inches(3.4),
               body, size=15, color=INK)
     _footer(s, 3)
+    _notes(
+        s,
+        "There are two arms. I built the expert arm: seven MSSEG experts against the "
+        "LOP-STAPLE consensus, train and test including GE, with punctate lesions defined "
+        "by equivalent-sphere diameter under 3 mm. Yi Cheng later extended Aim 3 to the "
+        "group's frozen test predictions — E1 through E8 — using the Anima lesion rule and "
+        "the under-20 mm³ small-lesion bin. Those two small-lesion definitions are not "
+        "directly comparable; say that up front. Metrics are correlation, ICC, MAE, bias, "
+        "and Bland–Altman.",
+    )
 
 
 def slide_experts(prs):
@@ -154,7 +190,6 @@ def slide_experts(prs):
           "Experts vs Consensus — volume holds, punctate count does not",
           size=26, bold=True, color=NAVY)
 
-    # simple table as text cards
     rows = [
         ("", "Volume ICC", "Punctate-count ICC", "Mean Dice"),
         ("Train (n=105)", "0.954", "0.290", "0.734"),
@@ -184,6 +219,16 @@ def slide_experts(prs):
         size=17,
     )
     _footer(s, 4)
+    _notes(
+        s,
+        "Walk the table left to right. Volume ICC is about 0.95 to 0.98 on train, test, and "
+        "even the GE hold-out. Punctate-count ICC collapses to roughly 0.29 to 0.44. Dice is "
+        "still in the 0.7 range, so overlap looks okay. Experts 3 and 7 are the extreme "
+        "cases: they keep high volume ICC but over-split or over-call tiny lesions. One "
+        "caveat: the consensus is built from these same experts, so this arm overstates "
+        "agreement with a truly independent reference. Treat it as a ceiling and a measure "
+        "of how much experts disagree among themselves.",
+    )
 
 
 def slide_ba(prs):
@@ -200,6 +245,13 @@ def slide_ba(prs):
     _text(s, Inches(0.6), Inches(6.5), Inches(12), Inches(0.4),
           "Count bias is larger and more variable than volume bias.", size=16, color=MUTED)
     _footer(s, 5)
+    _notes(
+        s,
+        "These are Bland–Altman plots for the training experts. Left is lesion count; right "
+        "is volume in millilitres. Point to the wider scatter and larger positive bias on "
+        "count: experts tend to call more lesions than the consensus. Volume stays tighter. "
+        "That visual matches the ICC table on the previous slide.",
+    )
 
 
 def slide_models(prs):
@@ -229,6 +281,15 @@ def slide_models(prs):
         color=INK,
     )
     _footer(s, 6)
+    _notes(
+        s,
+        "This uses the group's frozen test predictions that Aijing trained and Yi scored for "
+        "Aim 3. Stay on in-distribution MSSEG. nnU-Net is the blue bars: count, volume, and "
+        "small-count ICCs all stay high. MedSAM without lesion boxes — E2c, orange — is the "
+        "punchline: volume ICC 0.82 looks usable, but small-count ICC is 0.01, with about 58 "
+        "extra tiny false positives per scan that barely move volume. E8 helps a little but "
+        "does not close the gap. This is the same clinical story as the expert arm, sharper.",
+    )
 
 
 def slide_ge(prs):
@@ -264,6 +325,15 @@ def slide_ge(prs):
         size=17,
     )
     _footer(s, 7)
+    _notes(
+        s,
+        "On the unseen GE scanner, nnU-Net still has strong count and volume ICC, but "
+        "small-count ICC falls to about 0.59. Lesion-agnostic MedSAM loses volume agreement "
+        "as well — around 0.39 to 0.45 — and small-count ICC is near zero. Only eight GE "
+        "exams, so confidence intervals are wide; the direction matches the in-distribution "
+        "result. Tie this back to Aijing's finding that small lesions and the held-out "
+        "scanner are the hard cases.",
+    )
 
 
 def slide_end(prs):
@@ -274,32 +344,50 @@ def slide_end(prs):
     _bullets(
         s,
         Inches(0.7),
-        Inches(1.2),
+        Inches(1.1),
         Inches(12),
-        Inches(3.5),
+        Inches(3.3),
         [
-            "Implemented the clinical metric stack and E6 scorers.",
-            "Scored 7 MSSEG experts vs Consensus (train + test + GE).",
-            "Showed volume ICC stays high while punctate / small counts collapse.",
-            "Same pattern on frozen MedSAM preds: usable volume, broken counts.",
-            "Artifacts: experiments/E6-biomarkers/, proposal/aim3_biomarkers_report.pdf,",
-            "  report §3.6 Table 4, results/test/tables/agreement_icc.csv",
+            "Implemented the clinical metric stack and E6 scorers (Xuyang).",
+            "Scored 7 MSSEG experts vs Consensus — train, test, GE (Xuyang).",
+            "Extended Aim 3 to frozen E1–E8 test preds (Yi Cheng).",
+            "Group models and MedSAM comparison (Aijing Lin, with Yi).",
+            "Same pattern: volume ICC can stay high while small counts collapse.",
         ],
         size=18,
     )
-    _rect(s, Inches(0.6), Inches(5.3), Inches(12.2), Inches(1.2), LIGHT)
+    _rect(s, Inches(0.6), Inches(4.6), Inches(12.2), Inches(1.0), LIGHT)
     _text(
         s,
         Inches(0.85),
-        Inches(5.55),
+        Inches(4.8),
         Inches(11.7),
-        Inches(0.8),
+        Inches(0.7),
         "Bottom line: for MS lesions, score counts — especially small ones — not Dice or volume alone.",
-        size=18,
+        size=17,
         bold=True,
         color=NAVY,
     )
+    _text(
+        s,
+        Inches(0.7),
+        Inches(5.85),
+        Inches(12),
+        Inches(0.7),
+        f"Team: {TEAM}\nArtifacts: experiments/E6-biomarkers/ · proposal/final_report.pdf §3.6 · agreement_icc.csv",
+        size=13,
+        color=MUTED,
+    )
     _footer(s, 8)
+    _notes(
+        s,
+        "Close by naming the team and what Aim 3 adds. I owned the expert arm, metric code, "
+        "and scorers. Yi extended the frozen-model table. Aijing led the MedSAM versus "
+        "nnU-Net experiments that produced those masks. Minghui is on the author list for "
+        "the group project. The takeaway for the audience: if you only look at Dice or "
+        "volume, you can miss a complete failure on small-lesion counts. Happy to take "
+        "questions.",
+    )
 
 
 def main():
