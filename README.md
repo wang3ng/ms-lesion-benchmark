@@ -259,9 +259,11 @@ Experiments are frozen on `main`. E1–E2/E8 test ensembles, exploratory E7/E9,
 and the final report / presentation drafts are in the repo.
 
 - **Final report:** [`proposal/final_report.pdf`](proposal/final_report.pdf)
-  ([TeX](proposal/final_report.tex)); presentation under
-  [`presentation/`](presentation/) (Aim~3 slide + ICC figure from
-  [`experiments/E6-biomarkers/figures/aim3_icc_e1_e2c_e8.png`](experiments/E6-biomarkers/figures/aim3_icc_e1_e2c_e8.png)).
+  ([TeX](proposal/final_report.tex)). Group deck:
+  [`presentation/MS_Lesion_Final_Presentation.pptx`](presentation/MS_Lesion_Final_Presentation.pptx).
+  Aim~3 deck (Xuyang Wang):
+  [`presentation/Aim3_Count_Volume_Agreement.pptx`](presentation/Aim3_Count_Volume_Agreement.pptx)
+  ([PDF](presentation/Aim3_Count_Volume_Agreement.pdf)).
 - **Test + exploratory results:** [`results/test/`](results/test/),
   [`results/E1/`](results/E1/), [`results/E2/`](results/E2/),
   [`results/E7/`](results/E7/), [`results/E9/`](results/E9/).
