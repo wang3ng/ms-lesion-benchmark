@@ -260,7 +260,7 @@ whose edges were fixed from the MSSEG training consensus (557 lesions: 133,
 252 and 172) before any test result was seen. Lesion count and volume
 agreement are assessed with Bland--Altman analysis and, in E6, with
 Pearson/Spearman correlation, ICC(A,1) (two-way random effects, absolute
-agreement), MAE and bias. For the model predictions, Aim~3 uses the lesion
+agreement), MAE and bias. For the model predictions, E6 uses the lesion
 rule above and counts small lesions with the $<20\,\mathrm{mm}^3$ bin. Its
 expert-versus-consensus arm was scored separately with 26-connected
 components and a punctate cut at an equivalent-sphere diameter (ESD) of
@@ -279,13 +279,11 @@ it is reported separately and excluded from averages and tests.
 
 \subsection{Software and hardware}
 We used Python 3.12 with PyTorch 2.11, nnU-Net v2 2.8.1, MONAI 1.6.1 and
-\texttt{segment-anything} 1.0 on a shared workstation with one NVIDIA RTX 4090
+\texttt{segment-anything} 1.0 on a workstation with NVIDIA RTX 4090
 (24\,GB). E1 training took about 46 GPU-hours in total, and each MedSAM fold
 about 6 minutes. Code, configurations and per-scan results are available at
 \url{https://github.com/wang3ng/ms-lesion-benchmark}; images and masks are not
-redistributed. Aim~3 scoring used \nolinkurl{scripts/score_biomarkers.py}
-(experts) and \nolinkurl{scripts/e6_frozen_agreement.py} (model predictions)
-in the same repository.
+redistributed. 
 
 \section{Results}
 
@@ -493,9 +491,8 @@ scans (median predicted-to-reference volume ratio 0.36). These comparisons pit
 single E9 models against 5-fold ensembles and mix in a different annotation
 protocol, so they bound rather than measure the effect of more data.
 
-\subsection{Aim~3 / E6: lesion count and volume agreement}
-Section~3.3 reported Bland--Altman bias for lesion count and volume. Aim~3
-adds correlation and ICC(A,1), without new training, in two arms: the seven
+\subsection{E6: lesion count and volume agreement}
+E6 adds correlation and ICC(A,1) in two arms: the seven
 MSSEG experts against the consensus, and the frozen test predictions of every
 model against the reference.
 
@@ -588,12 +585,6 @@ lesion count, total volume and small-lesion count ($<20\,\mathrm{mm}^3$).
 E2c keeps a usable volume ICC while its small-count ICC collapses.}
 \label{fig:aim3-icc}
 \end{figure}
-
-An earlier check of a 20-epoch 2D nnU-Net bring-up on
-three MSLesSeg validation cases, which is not the E1 model above, is kept in
-\nolinkurl{experiments/E6-biomarkers/RESULTS.md}. Expert tables are under
-\nolinkurl{experiments/E6-biomarkers/}, and a short standalone note is
-\nolinkurl{proposal/aim3_biomarkers_report.pdf}.
 
 \section{Discussion}
 
@@ -741,7 +732,7 @@ request that aligned the repository with the full proposal, and reviewed all
 report drafts against the rubrics. \\
 \midrule
 Xuyang Wang &
-Owned Aim~3 / E6 (lesion count and volume agreement), which the draft report
+Owned E6 (lesion count and volume agreement), which the draft report
 left as future work. Obtained MSSEG-2016 Training and Testing from Shanoir,
 unpacked the releases, and converted exams to nnU-Net
 \texttt{Dataset502}/\texttt{Dataset503} layout (local data only). Implemented
@@ -754,7 +745,7 @@ figures, \texttt{experiments/E6-biomarkers/RESULTS.md}, the Aim~3 progress
 note, and the expert half of Section~3.6 (the frozen-model arm and Table~4
 were added later; see Yi Cheng). \\
 \midrule
-Minghui Zhang & [to be filled] \\
+Minghui Zhang & preliminary literature review \\
 \bottomrule
 \end{tabular}
 \end{center}
