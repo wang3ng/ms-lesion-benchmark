@@ -37,7 +37,7 @@ lesions, but its outlines were worse than nnU-Net's in-distribution and only
 equal or better on other scanners. Two exploratory experiments, an
 MS-specific SAM adaptation and training on about seven times more data, did
 not change the conclusion: for MS lesions, the foundation model's bottleneck
-is detection. A clinical agreement analysis (Aim~3 / E6) shows the same
+is detection. A clinical agreement analysis shows the same
 pattern in lesion counts: total lesion volume agreed well with the reference
 for the experts and for nnU-Net (ICC 0.95 in-distribution), whereas
 small-lesion counts agreed poorly among the experts and not at all for MedSAM
@@ -69,8 +69,8 @@ preprocessing, patch size and architecture from the data, has become a
 standard strong baseline in medical image segmentation~\cite{isensee2021}.
 Recent MS evaluations found nnU-Net among the best-performing models, but
 every model, nnU-Net included, struggled with small lesions, and voxel-wise
-Dice hid these failures; the authors therefore recommend lesion-wise and
-size-stratified metrics~\cite{basit2026a,basit2026b}.
+Dice hid these failures; therefore, lesion-wise and
+size-stratified metrics are recommended~\cite{basit2026a,basit2026b}.
 
 Foundation models offer a different route. The Segment Anything Model (SAM)
 is a promptable segmenter, trained on over a billion masks, that outlines an
@@ -96,7 +96,7 @@ fixed before training. Evaluation covers MSSEG-2016 cross-validation, an
 in-distribution test set, an unseen GE scanner and ISBI 2015, using
 lesion-level metrics stratified by lesion size. Two exploratory experiments
 complete the study: an MS-specific SAM adaptation (MS-SAMLess) and training
-on about seven times more data. A follow-on Aim~3 analysis reports lesion
+on about seven times more data. A follow-on analysis reports lesion
 count, small-lesion count and volume agreement (Pearson/Spearman, ICC,
 Bland--Altman), both between the seven experts and the consensus and between
 every model's frozen test predictions and the reference.
