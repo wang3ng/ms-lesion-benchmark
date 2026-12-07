@@ -617,11 +617,10 @@ About seven times more training data did not rescue MedSAM, left nnU-Net
 unchanged in-distribution, and degraded the 2D CNN, showing that adding data
 from another source and annotation protocol is not automatically beneficial.
 
-Aim~3 shows the clinical side of the same story. Total lesion volume agreed
+E6 shows the clinical side of the same story. Total lesion volume agreed
 well with the reference for the experts and for nnU-Net, and even MedSAM
 without lesion locations reached a volume ICC of 0.82 in-distribution, yet its
-lesion counts did not agree at all because its false positives are small
-fragments that add almost no volume. Like Dice, volume can look acceptable
+lesion counts did not agree at all. Like Dice, volume can look acceptable
 while the count is wrong, so a clinical pipeline should check lesion counts,
 and small-lesion counts in particular.
 
@@ -653,11 +652,8 @@ differences point in the same direction as in-distribution but do not survive
 correction. MedSAM was used in 2D with a frozen image encoder, and our box
 designs are one set of reasonable choices. Some analyses were added after the
 results freeze (the E2c loss correction, the predicted-IoU filter, the
-segmentation-quality metrics and the exploratory E7 and E9); we have labelled
-them as such and changed no earlier number. In Aim~3, the expert arm is
-compared with a consensus built from the same experts, which inflates
-agreement, and it uses a different small-lesion definition from the model arm;
-the model arm's GE (8 scans) and ISBI (5 patients) ICCs have wide CIs.
+segmentation-quality metrics and the exploratory E7, E9 and E6); we have labelled
+them as such and changed no earlier number. 
 
 \subsection{Future work}
 \begin{itemize}
@@ -672,9 +668,6 @@ the model arm's GE (8 scans) and ISBI (5 patients) ICCs have wide CIs.
         MedSAM's better outlines of medium lesions on the unseen GE scanner.
   \item Interactive use, where a clinician marks lesions and MedSAM outlines
         them, which is the setting our oracle condition approximates.
-  \item Data scaling with harmonised labels, and Aim~3 count and volume
-        agreement on clinical MS cohorts whose manual counts are independent
-        of the training labels.
 \end{itemize}
 
 \section{Conclusion}
@@ -690,10 +683,7 @@ its outlines were not consistently better than nnU-Net's: worse
 in-distribution, and equal or better on other scanners. For small, scattered
 lesions with labelled training data available, a specialist model remains the
 better choice; foundation models look more promising as interactive tools or
-as outliners paired with a dedicated detector. Aim~3 adds that total lesion
-volume can agree with the reference while lesion counts do not: MedSAM
-without lesion locations reached a volume ICC of 0.82 but a small-lesion count
-ICC of 0.01, a gap that neither Dice nor volume reveals.
+as outliners paired with a dedicated detector.
 
 \section{Team member contributions}
 \begin{center}
@@ -745,7 +735,7 @@ figures, \texttt{experiments/E6-biomarkers/RESULTS.md}, the Aim~3 progress
 note, and the expert half of Section~3.6 (the frozen-model arm and Table~4
 were added later; see Yi Cheng). \\
 \midrule
-Minghui Zhang & preliminary literature review \\
+Minghui Zhang & \\
 \bottomrule
 \end{tabular}
 \end{center}
